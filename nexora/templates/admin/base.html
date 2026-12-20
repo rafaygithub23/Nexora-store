@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">{% endblock %}
+{% block body_class %}admin-body{% endblock %}
+{% block title %}{% block page_title_tag %}Admin{% endblock %} | NEXORA Admin{% endblock %}
+
+{% block content %}
+{% set ep = request.endpoint %}
+<div class="admin-shell">
+    <aside class="admin-side" id="adminSide">
+        <p class="side-label">Overview</p>
+        <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if ep == 'admin.dashboard' }}"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+        <a href="{{ url_for('admin.reports') }}" class="{{ 'active' if ep == 'admin.reports' }}"><i class="fa-solid fa-chart-line"></i> Reports</a>
+
+        <p class="side-label">Catalogue</p>
+        <a href="{{ url_for('admin.products') }}" class="{{ 'active' if ep and ep.startswith('admin.product') }}"><i class="fa-solid fa-boxes-stacked"></i> Products</a>
+        <a href="{{ url_for('admin.categories') }}" class="{{ 'active' if ep == 'admin.categories' }}"><i class="fa-solid fa-layer-group"></i> Categories</a>
+
+        <p class="side-label">Sales</p>
+        <a href="{{ url_for('admin.orders') }}" class="{{ 'active' if ep in ('admin.orders', 'admin.order_detail') }}"><i class="fa-solid fa-receipt"></i> Orders</a>
+        <a href="{{ url_for('admin.users') }}" class="{{ 'active' if ep == 'admin.users' }}"><i class="fa-solid fa-users"></i> Users</a>
+        <a href="{{ url_for('admin.messages') }}" class="{{ 'active' if ep == 'admin.messages' }}"><i class="fa-solid fa-inbox"></i> Messages</a>
+
+        <p class="side-label">Platform</p>
+        <a href="{{ url_for('admin.settings') }}" class="{{ 'active' if ep == 'admin.settings' }}"><i class="fa-solid fa-sliders"></i> Settings &amp; engine</a>
+        <a href="{{ url_for('admin.system') }}" class="{{ 'active' if ep == 'admin.system' }}"><i class="fa-solid fa-server"></i> System &amp; logs</a>
+
+        <a class="side-back" href="{{ url_for('main.home') }}"><i class="fa-solid fa-arrow-up-right-from-square"></i> View storefront</a>
+    </aside>
+
+    <div class="admin-main">
+        <div class="admin-top">
+            <div>
+                <button class="icon-btn side-toggle" id="sideToggle" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+                <h1>{% block page_title %}Admin{% endblock %}</h1>
+                <p class="muted">{% block page_sub %}{% endblock %}</p>
+            </div>
+            <div class="top-actions">{% block page_actions %}{% endblock %}</div>
+        </div>
+        {% block admin_content %}{% endblock %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% block admin_scripts %}{% endblock %}
+{% endblock %}

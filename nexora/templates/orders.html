@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_badge %}
+{% block title %}My orders | NEXORA{% endblock %}
+
+{% block content %}
+<section class="page-hero compact">
+    <div class="container">
+        <nav class="breadcrumb"><a href="{{ url_for('account.dashboard') }}">Account</a><i class="fa-solid fa-chevron-right"></i><span>Orders</span></nav>
+        <h1>My orders</h1>
+    </div>
+</section>
+
+<section class="section-padding tight">
+    <div class="container narrow-lg">
+        {% for o in orders %}
+        <a class="order-card card" href="{{ url_for('cart.order_detail', number=o.number) }}">
+            <div>
+                <b class="order-no">{{ o.number }}</b>
+                <small>{{ o.created_at|dt('%d %b %Y, %H:%M') }}</small>
+            </div>
+            <div class="order-items">{{ o.items|map(attribute='name')|join(', ')|truncate(70) }}</div>
+            <div class="order-meta">{{ status_badge(o.status) }}<strong>{{ o.total|money }}</strong></div>
+            <i class="fa-solid fa-chevron-right"></i>
+        </a>
+        {% else %}
+        <div class="empty-state">
+            <i class="fa-solid fa-box-open"></i>
+            <h3>No orders yet</h3>
+            <p>When you place an order it will show up here.</p>
+            <a class="btn btn-primary" href="{{ url_for('shop.shop') }}">Start shopping</a>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import product_card, pager with context %}
+{% block title %}{{ active_category.name if active_category else ('Search: ' ~ q if q else 'Shop') }} | NEXORA{% endblock %}
+
+{% block content %}
+<section class="page-hero compact">
+    <div class="container">
+        <nav class="breadcrumb">
+            <a href="{{ url_for('main.home') }}">Home</a><i class="fa-solid fa-chevron-right"></i>
+            <a href="{{ url_for('shop.shop') }}">Shop</a>
+            {% if active_category %}<i class="fa-solid fa-chevron-right"></i><span>{{ active_category.name }}</span>{% endif %}
+        </nav>
+        <h1>
+            {% if q %}Results for “{{ q }}”
+            {% elif deals %}Today's deals
+            {% elif active_category %}{{ active_category.name }}
+            {% else %}All products{% endif %}
+        </h1>
+        {% if active_category %}<p>{{ active_category.tagline }}</p>{% endif %}
+    </div>
+</section>
+
+<section class="section-padding tight">
+    <div class="container shop-layout">
+
+        <!-- ============ FILTERS ============ -->
+        <aside class="filters" id="filters">
+            <div class="filters-head">
+                <h3><i class="fa-solid fa-sliders"></i> Filters</h3>
+                <button type="button" class="icon-btn filters-close" data-toggle-filters aria-label="Close filters"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <form method="get" action="{{ url_for('shop.shop') }}" id="filterForm">
+                {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+                <input type="hidden" name="sort" value="{{ sort }}">
+
+                <div class="filter-block">
+                    <h4>Category</h4>
+                    <label class="radio-row"><input type="radio" name="category" value="" {{ 'checked' if not category }}><span>All categories</span></label>
+                    {% for c in categories %}
+                    <label class="radio-row"><input type="radio" name="category" value="{{ c.slug }}" {{ 'checked' if category == c.slug }}><span><i class="fa-solid {{ c.icon }}"></i> {{ c.name }}</span></label>
+                    {% endfor %}
+                </div>
+
+                <div class="filter-block">
+                    <h4>Price range (Rs.)</h4>
+                    <div class="price-inputs">
+                        <input type="number" name="min_price" min="0" placeholder="Min" value="{{ min_price if min_price is not none }}">
+                        <span>–</span>
+                        <input type="number" name="max_price" min="0" placeholder="Max" value="{{ max_price if max_price is not none }}">
+                    </div>
+                    <div class="quick-prices">
+                        <button type="button" data-price="0-25000">Under 25k</button>
+                        <button type="button" data-price="25000-100000">25k – 100k</button>
+                        <button type="button" data-price="100000-300000">100k – 300k</button>
+                        <button type="button" data-price="300000-">300k+</button>
+                    </div>
+                </div>
+
+                <div class="filter-block">
+                    <h4>Minimum rating</h4>
+                    {% for r in (4, 3, 0) %}
+                    <label class="radio-row"><input type="radio" name="rating" value="{{ r if r else '' }}" {{ 'checked' if (min_rating or 0) == r }}>
+                        <span>{% if r %}{{ r }}<i class="fa-solid fa-star gold"></i> &amp; up{% else %}Any rating{% endif %}</span></label>
+                    {% endfor %}
+                </div>
+
+                <div class="filter-block">
+                    <h4>Brand</h4>
+                    <div class="brand-list">
+                        {% for b, n in brand_facets %}
+                        <label class="check-row"><input type="checkbox" name="brand" value="{{ b }}" {{ 'checked' if b in brands }}><span>{{ b }}</span><em>{{ n }}</em></label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="filter-block">
+                    <label class="switch-row"><input type="checkbox" name="deals" value="1" {{ 'checked' if deals }}><span>On sale only</span></label>
+                    <label class="switch-row"><input type="checkbox" name="in_stock" value="1" {{ 'checked' if in_stock }}><span>In stock only</span></label>
+                </div>
+
+                <div class="filter-actions">
+                    <button class="btn btn-primary btn-block" type="submit">Apply filters</button>
+                    <a class="btn btn-ghost btn-block" href="{{ url_for('shop.shop', q=q or None) }}">Clear all</a>
+                </div>
+            </form>
+        </aside>
+
+        <!-- ============ RESULTS ============ -->
+        <div class="shop-results">
+            <div class="shop-toolbar">
+                <button type="button" class="btn btn-outline btn-sm filters-open" data-toggle-filters><i class="fa-solid fa-sliders"></i> Filters</button>
+                <p class="result-count"><b>{{ pagination.total }}</b> product{{ '' if pagination.total == 1 else 's' }} found</p>
+
+                <form method="get" class="sort-form" id="sortForm">
+                    {% for key, values in request.args.lists() %}{% if key not in ('sort', 'page') %}{% for v in values %}<input type="hidden" name="{{ key }}" value="{{ v }}">{% endfor %}{% endif %}{% endfor %}
+                    <label for="sort">Sort by</label>
+                    <select name="sort" id="sort" data-autosubmit>
+                        <option value="popular" {{ 'selected' if sort == 'popular' }}>Popularity</option>
+                        <option value="latest" {{ 'selected' if sort == 'latest' }}>Latest</option>
+                        <option value="price_asc" {{ 'selected' if sort == 'price_asc' }}>Price: low to high</option>
+                        <option value="price_desc" {{ 'selected' if sort == 'price_desc' }}>Price: high to low</option>
+                        <option value="rating" {{ 'selected' if sort == 'rating' }}>Top rated</option>
+                    </select>
+                </form>
+            </div>
+
+            {% if brands or category or min_price is not none or max_price is not none or min_rating or deals or in_stock %}
+            <div class="active-filters">
+                {% if category %}<span class="tag">{{ active_category.name if active_category else category }}</span>{% endif %}
+                {% for b in brands %}<span class="tag">{{ b }}</span>{% endfor %}
+                {% if min_price is not none or max_price is not none %}<span class="tag">Rs. {{ min_price or 0 }} – {{ max_price or '∞' }}</span>{% endif %}
+                {% if min_rating %}<span class="tag">{{ min_rating|int }}★ &amp; up</span>{% endif %}
+                {% if deals %}<span class="tag">On sale</span>{% endif %}
+                {% if in_stock %}<span class="tag">In stock</span>{% endif %}
+            </div>
+            {% endif %}
+
+            {% if products %}
+            <div class="product-grid cols-3">
+                {% for p in products %}{{ product_card(p) }}{% endfor %}
+            </div>
+            {{ pager(pagination) }}
+            {% else %}
+            <div class="empty-state">
+                <i class="fa-regular fa-face-frown-open"></i>
+                <h3>No products found</h3>
+                <p>Try another search or loosen a few filters.</p>
+                <a class="btn btn-primary" href="{{ url_for('shop.shop') }}">Reset and browse all</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="filters-backdrop" data-toggle-filters></div>
+</section>
+{% endblock %}

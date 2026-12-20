@@ -1,0 +1,24 @@
+{% extends "admin/base.html" %}
+{% block page_title_tag %}Messages{% endblock %}
+{% block page_title %}Messages &amp; subscribers{% endblock %}
+{% block page_sub %}Contact-form enquiries and newsletter sign-ups (stored in the document store).{% endblock %}
+
+{% block admin_content %}
+<div class="admin-grid g-2-1">
+    <div class="card">
+        <div class="card-head"><h3>Contact messages</h3><span class="muted small">{{ messages|length }}</span></div>
+        {% for m in messages %}
+        <article class="message">
+            <header><b>{{ m.name }}</b> <a href="mailto:{{ m.email }}">{{ m.email }}</a><time>{{ m.ts|dt('%d %b, %H:%M') }}</time></header>
+            <span class="tag">{{ m.subject or 'General' }}</span>
+            <p>{{ m.message }}</p>
+        </article>
+        {% else %}<p class="muted">No messages yet. Try the Contact page!</p>{% endfor %}
+    </div>
+    <div class="card">
+        <div class="card-head"><h3>Newsletter subscribers</h3><span class="muted small">{{ subscribers|length }}</span></div>
+        {% for s in subscribers %}<div class="rank-row"><span class="grow">{{ s.email }}</span><small>{{ s.ts|dt }}</small></div>
+        {% else %}<p class="muted">No subscribers yet.</p>{% endfor %}
+    </div>
+</div>
+{% endblock %}

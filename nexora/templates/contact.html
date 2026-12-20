@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Contact us | NEXORA{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <nav class="breadcrumb"><a href="{{ url_for('main.home') }}">Home</a><i class="fa-solid fa-chevron-right"></i><span>Contact</span></nav>
+        <h1>Contact our team</h1>
+        <p>Have a question about a product or an order? Send us a message.</p>
+    </div>
+</section>
+
+<section class="section-padding">
+    <div class="container contact-wrapper">
+
+        <div class="contact-info reveal">
+            <h3>Let's talk</h3>
+            <p>Contact us for product information, order help and general enquiries. We usually reply within one working day.</p>
+
+            <div class="contact-item"><i class="fa-solid fa-envelope"></i><span><small>E-mail</small>support@nexora.com</span></div>
+            <div class="contact-item"><i class="fa-solid fa-phone"></i><span><small>Phone</small>+92 300 1234567</span></div>
+            <div class="contact-item"><i class="fa-solid fa-location-dot"></i><span><small>Visit us</small>Karachi, Pakistan</span></div>
+            <div class="contact-item"><i class="fa-solid fa-clock"></i><span><small>Hours</small>Mon - Sat, 10am - 8pm</span></div>
+
+            <a class="btn btn-outline btn-block" href="{{ url_for('main.help_center') }}"><i class="fa-solid fa-circle-question"></i> Browse the Help Center</a>
+        </div>
+
+        <form class="contact-form card reveal" method="post" novalidate>
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="name">Full name</label>
+                    <input type="text" id="name" name="name" placeholder="Enter your name" value="{{ request.form.get('name', current_user.name if current_user else '') }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email address</label>
+                    <input type="email" id="email" name="email" placeholder="Enter your email" value="{{ request.form.get('email', current_user.email if current_user else '') }}" required>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="phone">Phone number</label>
+                    <input type="tel" id="phone" name="phone" placeholder="Optional" value="{{ request.form.get('phone', current_user.phone if current_user else '') }}">
+                </div>
+                <div class="form-group">
+                    <label for="subject">Topic</label>
+                    <select id="subject" name="subject">
+                        {% for s in ["Product question", "Order help", "Returns & warranty", "Feedback", "Other"] %}
+                        <option {{ 'selected' if request.form.get('subject') == s }}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="message">Message</label>
+                <textarea id="message" name="message" rows="5" placeholder="Write your message…" required>{{ request.form.get('message', '') }}</textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg">Send message <i class="fa-solid fa-paper-plane"></i></button>
+        </form>
+    </div>
+</section>
+{% endblock %}

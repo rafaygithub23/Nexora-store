@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import section_heading %}
+{% block title %}About us | NEXORA{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <nav class="breadcrumb"><a href="{{ url_for('main.home') }}">Home</a><i class="fa-solid fa-chevron-right"></i><span>About us</span></nav>
+        <h1>Technology, curated for real life.</h1>
+        <p>NEXORA started with a simple idea: buying electronics should feel exciting, not exhausting.</p>
+    </div>
+</section>
+
+<section class="section-padding">
+    <div class="container about-split">
+        <div class="reveal">
+            <span class="eyebrow">OUR STORY</span>
+            <h2>One store. Every screen, speaker and system.</h2>
+            <p>We built NEXORA for people who are tired of scrolling through endless listings. Our team hand-picks
+               air conditioners, TVs, consoles, laptops and everyday gadgets from brands we trust, then lets
+               smart recommendations do the rest - learning from what you browse and buy so the shop feels made for you.</p>
+            <p>Behind the scenes, NEXORA pairs a structured SQL database for customers, products and orders with a
+               document store for behaviour and reviews, so every click helps us show you something better.</p>
+            <ul class="check-list">
+                <li><i class="fa-solid fa-circle-check"></i> Personalised "Recommended for you" picks</li>
+                <li><i class="fa-solid fa-circle-check"></i> Honest reviews from verified buyers</li>
+                <li><i class="fa-solid fa-circle-check"></i> Secure accounts and transparent pricing</li>
+            </ul>
+        </div>
+        <div class="about-visual reveal">
+            <div class="av-card av-1"><i class="fa-solid fa-snowflake"></i><b>Stay cool</b><small>Inverter ACs</small></div>
+            <div class="av-card av-2"><i class="fa-solid fa-gamepad"></i><b>Level up</b><small>Consoles &amp; VR</small></div>
+            <div class="av-card av-3"><i class="fa-solid fa-tv"></i><b>Cinema at home</b><small>4K &amp; OLED</small></div>
+            <div class="av-card av-4"><i class="fa-solid fa-headphones"></i><b>Hear more</b><small>Audio gear</small></div>
+        </div>
+    </div>
+</section>
+
+<section class="section-padding alt">
+    <div class="container">
+        {{ section_heading("HOW WE WORK", "Four promises we keep") }}
+        <div class="benefit-grid">
+            <div class="benefit-card reveal"><i class="fa-solid fa-truck-fast"></i><h3>Fast delivery</h3><p>Free delivery on larger orders and clear updates at each step.</p></div>
+            <div class="benefit-card reveal"><i class="fa-solid fa-shield-halved"></i><h3>Quality focus</h3><p>Only carefully selected electronics make it onto the shelves.</p></div>
+            <div class="benefit-card reveal"><i class="fa-solid fa-headset"></i><h3>Real support</h3><p>Friendly help before and after you buy.</p></div>
+            <div class="benefit-card reveal"><i class="fa-solid fa-tags"></i><h3>Fair prices</h3><p>Weekly deals and honest "was / now" pricing.</p></div>
+        </div>
+    </div>
+</section>
+
+<section class="section-padding">
+    <div class="container">
+        {{ section_heading("BY THE NUMBERS", "NEXORA at a glance") }}
+        <div class="stat-band">
+            <div class="reveal"><b data-count="{{ stats.products }}">{{ stats.products }}</b><span>Products in store</span></div>
+            <div class="reveal"><b data-count="{{ stats.categories }}">{{ stats.categories }}</b><span>Categories</span></div>
+            <div class="reveal"><b data-count="{{ stats.brands }}">{{ stats.brands }}</b><span>Brands</span></div>
+            <div class="reveal"><b data-count="{{ stats.customers }}">{{ stats.customers }}</b><span>Registered customers</span></div>
+        </div>
+        <div class="center mt-40 reveal">
+            <a class="btn btn-primary btn-lg" href="{{ url_for('shop.shop') }}">Start shopping <i class="fa-solid fa-arrow-right"></i></a>
+            <a class="btn btn-outline btn-lg" href="{{ url_for('main.contact') }}">Talk to us</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

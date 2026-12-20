@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Checkout | NEXORA{% endblock %}
+
+{% block content %}
+<section class="page-hero compact">
+    <div class="container">
+        <nav class="breadcrumb"><a href="{{ url_for('cart.view') }}">Cart</a><i class="fa-solid fa-chevron-right"></i><span>Checkout</span></nav>
+        <h1>Checkout</h1>
+        <ol class="steps"><li class="done">Cart</li><li class="current">Delivery &amp; payment</li><li>Confirmation</li></ol>
+    </div>
+</section>
+
+<section class="section-padding tight">
+    <div class="container cart-layout">
+
+        <form class="card checkout-form" method="post" id="checkoutForm">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+            <h3><i class="fa-solid fa-location-dot"></i> Delivery details</h3>
+            <div class="form-row">
+                <div class="form-group"><label for="name">Full name</label><input id="name" name="name" value="{{ form.name }}" required></div>
+                <div class="form-group"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" value="{{ form.phone }}" required></div>
+            </div>
+            <div class="form-group"><label for="address">Street address</label><input id="address" name="address" value="{{ form.address }}" placeholder="House, street, area" required></div>
+            <div class="form-group"><label for="city">City</label><input id="city" name="city" value="{{ form.city }}" required></div>
+
+            <h3 class="mt-24"><i class="fa-solid fa-credit-card"></i> Payment method</h3>
+            <div class="pay-options">
+                {% for method in payments %}
+                <label class="pay-option">
+                    <input type="radio" name="payment" value="{{ method }}" {{ 'checked' if form.payment == method }}>
+                    <span><i class="fa-solid {{ {'Cash on Delivery': 'fa-money-bill-wave', 'Card (demo)': 'fa-credit-card', 'Bank Transfer': 'fa-building-columns'}[method] }}"></i>
+                        <b>{{ method }}</b>
+                        <small>{{ {'Cash on Delivery': 'Pay when it arrives', 'Card (demo)': 'Demo only - no card data is collected', 'Bank Transfer': 'Details sent after you order'}[method] }}</small></span>
+                </label>
+                {% endfor %}
+            </div>
+
+            <button class="btn btn-primary btn-lg btn-block mt-24" type="submit">Place order · {{ s.total|money }} <i class="fa-solid fa-lock"></i></button>
+        </form>
+
+        <aside class="summary card">
+            <h3>In your order</h3>
+            <ul class="mini-lines">
+                {% for l in s.lines %}
+                <li><span>{{ l.qty }}×</span><b>{{ l.product.name }}</b><em>{{ l.total|money }}</em></li>
+                {% endfor %}
+            </ul>
+            <dl class="totals">
+                <div><dt>Subtotal</dt><dd>{{ s.subtotal|money }}</dd></div>
+                {% if s.discount %}<div class="disc"><dt>Coupon {{ s.coupon }}</dt><dd>− {{ s.discount|money }}</dd></div>{% endif %}
+                <div><dt>Delivery</dt><dd>{{ 'Free' if not s.shipping else s.shipping|money }}</dd></div>
+                <div class="grand"><dt>Total</dt><dd>{{ s.total|money }}</dd></div>
+            </dl>
+            <p class="muted small"><i class="fa-solid fa-shield-halved"></i> Your order is protected by our warranty and 7-day return policy.</p>
+        </aside>
+    </div>
+</section>
+{% endblock %}

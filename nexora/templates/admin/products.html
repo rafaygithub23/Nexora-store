@@ -1,0 +1,48 @@
+{% extends "admin/base.html" %}
+{% from "partials/macros.html" import pager %}
+{% block page_title_tag %}Products{% endblock %}
+{% block page_title %}Products{% endblock %}
+{% block page_sub %}Add, edit, categorise and remove items in your catalogue.{% endblock %}
+{% block page_actions %}<a class="btn btn-primary btn-sm" href="{{ url_for('admin.product_new') }}"><i class="fa-solid fa-plus"></i> Add product</a>{% endblock %}
+
+{% block admin_content %}
+<div class="card">
+    <form class="table-filters" method="get">
+        <div class="search-field"><i class="fa-solid fa-magnifying-glass"></i><input name="q" value="{{ q }}" placeholder="Search name or brand…"></div>
+        <select name="category" data-autosubmit>
+            <option value="">All categories</option>
+            {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if cat == c.id }}>{{ c.name }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-dark btn-sm">Filter</button>
+    </form>
+
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Product</th><th>Category</th><th class="num">Price</th><th class="num">Stock</th><th class="num">Sold</th><th>Rating</th><th></th></tr></thead>
+            <tbody>
+            {% for p in pagination.items %}
+            <tr>
+                <td><b>{{ p.name }}</b><small>{{ p.brand }}{% if p.featured %} · <i class="fa-solid fa-star gold"></i> featured{% endif %}</small></td>
+                <td>{{ p.category.name }}</td>
+                <td class="num">{{ p.price|money }}</td>
+                <td class="num"><span class="stock-pill {{ 'zero' if p.stock == 0 else ('low' if p.stock <= 5) }}">{{ p.stock }}</span></td>
+                <td class="num">{{ p.sales_count }}</td>
+                <td>{% if p.rating_count %}{{ '%.1f'|format(p.rating_avg) }} <i class="fa-solid fa-star gold"></i> <small class="inline">({{ p.rating_count }})</small>{% else %}<span class="muted">–</span>{% endif %}</td>
+                <td class="actions">
+                    <a class="icon-btn" title="View" href="{{ url_for('shop.product', slug=p.slug) }}" target="_blank"><i class="fa-regular fa-eye"></i></a>
+                    <a class="icon-btn" title="Edit" href="{{ url_for('admin.product_edit', pid=p.id) }}"><i class="fa-solid fa-pen"></i></a>
+                    <form method="post" action="{{ url_for('admin.product_delete', pid=p.id) }}" data-confirm="Remove “{{ p.name }}” from the store?">
+                        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                        <button class="icon-btn danger" title="Delete"><i class="fa-regular fa-trash-can"></i></button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="muted center">No products match.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {{ pager(pagination) }}
+</div>
+{% endblock %}

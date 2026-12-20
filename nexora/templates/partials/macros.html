@@ -1,0 +1,83 @@
+{# Reusable UI pieces. Import with:  {% from "partials/macros.html" import product_card with context %} #}
+
+{% macro stars(avg) %}
+<span class="stars" aria-label="{{ '%.1f'|format(avg or 0) }} out of 5">
+    {%- for i in range(1, 6) -%}
+    <i class="{{ 'fa-solid fa-star' if (avg or 0) >= i else ('fa-solid fa-star-half-stroke' if (avg or 0) >= i - 0.5 else 'fa-regular fa-star') }}"></i>
+    {%- endfor -%}
+</span>
+{% endmacro %}
+
+{# Product picture. Falls back to a styled category tile when there is no photo (or it fails to load). #}
+{% macro visual(p) %}
+<div class="product-visual cat-{{ p.category.slug }}">
+    <i class="fa-solid {{ p.category.icon }} pv-icon"></i>
+    <span class="pv-brand">{{ p.brand }}</span>
+    {% if p.image_url %}<img src="{{ p.image_url }}" alt="{{ p.name }}" loading="lazy" onerror="this.remove()">{% endif %}
+</div>
+{% endmacro %}
+
+{% macro product_card(p, reason=None, match=None) %}
+<article class="product-card reveal tilt" data-product-id="{{ p.id }}">
+    <a class="pc-media" href="{{ url_for('shop.product', slug=p.slug) }}" data-track-click="{{ p.id }}">
+        {{ visual(p) }}
+        {% if p.badge %}<span class="chip chip-badge">{{ p.badge }}</span>{% endif %}
+        {% if p.discount_pct %}<span class="chip chip-off">-{{ p.discount_pct }}%</span>{% endif %}
+        {% if not p.in_stock %}<span class="sold-out">Sold out</span>{% endif %}
+    </a>
+    <button class="wish-btn {{ 'active' if wishlist_ids and p.id in wishlist_ids }}" data-wish="{{ p.id }}" aria-label="Save to wishlist">
+        <i class="{{ 'fa-solid' if wishlist_ids and p.id in wishlist_ids else 'fa-regular' }} fa-heart"></i>
+    </button>
+    {% if match %}<span class="match-pill"><i class="fa-solid fa-bullseye"></i> {{ match }}% match</span>{% endif %}
+    <div class="pc-body">
+        <span class="pc-cat">{{ p.category.name }}</span>
+        <h3><a href="{{ url_for('shop.product', slug=p.slug) }}" data-track-click="{{ p.id }}">{{ p.name }}</a></h3>
+        {% if reason %}<p class="pc-reason"><i class="fa-solid fa-wand-magic-sparkles"></i> {{ reason }}</p>{% endif %}
+        <div class="pc-rating">
+            {{ stars(p.rating_avg) }}
+            <span>{% if p.rating_count %}{{ '%.1f'|format(p.rating_avg) }} ({{ p.rating_count }}){% else %}New{% endif %}</span>
+        </div>
+        <div class="pc-foot">
+            <div class="price">
+                <strong>{{ p.price|money }}</strong>
+                {% if p.old_price %}<s>{{ p.old_price|money }}</s>{% endif %}
+            </div>
+            <button class="add-btn" data-add-cart="{{ p.id }}" aria-label="Add {{ p.name }} to cart" {{ 'disabled' if not p.in_stock }}>
+                <i class="fa-solid fa-plus"></i>
+            </button>
+        </div>
+    </div>
+</article>
+{% endmacro %}
+
+{% macro section_heading(eyebrow, title, text='') %}
+<div class="section-heading reveal">
+    <span class="eyebrow">{{ eyebrow }}</span>
+    <h2>{{ title }}</h2>
+    {% if text %}<p>{{ text }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro pager(pagination) %}
+{% if pagination.pages > 1 %}
+<nav class="pager" aria-label="Pagination">
+    {% if pagination.has_prev %}
+    <a class="pg" href="{{ url_for(request.endpoint, **dict(request.args.to_dict(flat=False), page=pagination.prev_num)) }}"><i class="fa-solid fa-chevron-left"></i></a>
+    {% endif %}
+    {% for n in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+        {% if n %}
+        <a class="pg {{ 'active' if n == pagination.page }}" href="{{ url_for(request.endpoint, **dict(request.args.to_dict(flat=False), page=n)) }}">{{ n }}</a>
+        {% else %}<span class="pg gap">…</span>{% endif %}
+    {% endfor %}
+    {% if pagination.has_next %}
+    <a class="pg" href="{{ url_for(request.endpoint, **dict(request.args.to_dict(flat=False), page=pagination.next_num)) }}"><i class="fa-solid fa-chevron-right"></i></a>
+    {% endif %}
+</nav>
+{% endif %}
+{% endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="_csrf" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro status_badge(status) %}
+<span class="status status-{{ status|lower }}">{{ status }}</span>
+{% endmacro %}

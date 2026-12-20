@@ -1,0 +1,68 @@
+{% extends "admin/base.html" %}
+{% block page_title_tag %}System{% endblock %}
+{% block page_title %}System, monitoring &amp; logs{% endblock %}
+{% block page_sub %}Performance, data stores, backups and audit logs.{% endblock %}
+
+{% block admin_content %}
+<div class="kpi-grid">
+    <div class="kpi"><span class="kpi-icon green"><i class="fa-solid fa-heart-pulse"></i></span><small>Uptime</small><b>{{ uptime(health.uptime_seconds) }}</b><em>since last restart</em></div>
+    <div class="kpi"><span class="kpi-icon blue"><i class="fa-solid fa-gauge"></i></span><small>Avg / p95 response</small><b>{{ health.avg_ms }} / {{ health.p95_ms }} ms</b><em>{{ health.requests_5min }} requests in 5 min</em></div>
+    <div class="kpi"><span class="kpi-icon orange"><i class="fa-solid fa-bug"></i></span><small>Error rate</small><b>{{ health.error_rate }}%</b><em>5xx responses, last 5 min</em></div>
+    <div class="kpi"><span class="kpi-icon purple"><i class="fa-solid fa-memory"></i></span><small>Memory / CPU</small><b>{{ health.memory if health.memory else '–' }} MB</b><em>CPU {{ health.cpu if health.cpu is not none else '–' }}%</em></div>
+</div>
+
+<div class="admin-grid g-2-1">
+    <div class="card">
+        <div class="card-head"><h3>Response time (last hour)</h3><span class="muted small">avg ms per 5-min bucket</span></div>
+        <div class="chart-box short"><canvas id="perfChart"></canvas></div>
+    </div>
+    <div class="card">
+        <div class="card-head"><h3>Data stores</h3></div>
+        <ul class="kv">
+            <li><span>Structured (SQL)</span><b>{{ 'SQL Server (T-SQL)' if db_name == 'mssql' else db_name|title }}</b></li>
+            <li><span>Unstructured</span><b>{{ docstore_name }}</b></li>
+            {% for name, n in counts.items() %}<li><span>{{ name|title }} documents</span><b>{{ '{:,}'.format(n) }}</b></li>{% endfor %}
+        </ul>
+        <div class="btn-row">
+            <form method="post" action="{{ url_for('admin.rebuild_model') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="btn btn-outline btn-sm"><i class="fa-solid fa-rotate"></i> Rebuild model</button></form>
+            <form method="post" action="{{ url_for('admin.backup') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="btn btn-dark btn-sm"><i class="fa-solid fa-database"></i> Backup now</button></form>
+        </div>
+        {% if backups %}<p class="muted small mt-16">Latest backups: {{ backups|join(', ') }}</p>{% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <h3>System log</h3>
+        <form class="inline-filters" method="get">
+            <select name="level" data-autosubmit>
+                <option value="">All levels</option>
+                {% for l in ('info', 'warning', 'error') %}<option value="{{ l }}" {{ 'selected' if level == l }}>{{ l|title }}</option>{% endfor %}
+            </select>
+            <select name="kind" data-autosubmit>
+                <option value="">All types</option>
+                {% for k in ('auth', 'auth_failed', 'order', 'admin', 'review', 'contact', 'performance', 'backup', 'exception', 'system') %}<option value="{{ k }}" {{ 'selected' if kind == k }}>{{ k }}</option>{% endfor %}
+            </select>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="table dense">
+            <thead><tr><th>Time (UTC)</th><th>Level</th><th>Type</th><th>Message</th><th>IP</th></tr></thead>
+            <tbody>
+            {% for l in logs %}
+            <tr><td>{{ l.ts|dt('%d %b %H:%M:%S') }}</td>
+                <td><span class="status lvl-{{ l.level }}">{{ l.level }}</span></td>
+                <td><code>{{ l.kind }}</code></td><td>{{ l.message }}</td><td class="muted">{{ l.ip or '–' }}</td></tr>
+            {% else %}<tr><td colspan="5" class="muted center">No log entries match.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block admin_scripts %}
+<script>
+NX.chart("perfChart", "line", ["-55m","-50m","-45m","-40m","-35m","-30m","-25m","-20m","-15m","-10m","-5m","now"],
+    [{ label: "Avg response (ms)", data: {{ timeline|tojson }}, color: "#12b886", fill: true, tension: .35 }]);
+</script>
+{% endblock %}

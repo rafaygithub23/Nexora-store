@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import section_heading %}
+{% block title %}Categories | NEXORA{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <nav class="breadcrumb"><a href="{{ url_for('main.home') }}">Home</a><i class="fa-solid fa-chevron-right"></i><span>Categories</span></nav>
+        <h1>Shop by category</h1>
+        <p>From keeping cool to levelling up - everything electronic, organised.</p>
+    </div>
+</section>
+
+<section class="section-padding">
+    <div class="container">
+        <div class="category-grid">
+            {% for c in categories %}
+            <a class="category-card cat-{{ c.slug }} reveal {{ 'wide' if loop.index in (1, 8) }}" href="{{ url_for('shop.shop', category=c.slug) }}">
+                <span class="cc-glow"></span>
+                <i class="fa-solid {{ c.icon }} cc-icon"></i>
+                <div class="category-info">
+                    <h3>{{ c.name }}</h3>
+                    <p>{{ c.tagline }}</p>
+                    <span class="cc-count">{{ c.active_count }} products <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

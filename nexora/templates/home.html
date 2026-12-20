@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import product_card, section_heading, stars with context %}
+
+{% block content %}
+
+<!-- ============ HERO ============ -->
+<section class="hero" id="home">
+    <div class="hero-bg" aria-hidden="true">
+        <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+        <span class="grid-lines"></span>
+    </div>
+
+    <div class="container hero-content">
+        <div class="hero-text">
+            <span class="hero-label"><i class="fa-solid fa-star"></i> THE FUTURE OF TECHNOLOGY</span>
+
+            <h1>
+                Upgrade your life with
+                <span class="gradient-text">smart technology.</span>
+            </h1>
+
+            <p>Discover premium electronics, innovative gadgets and the latest technology at NEXORA -
+               from inverter ACs to next-gen consoles.</p>
+
+            <div class="hero-buttons">
+                <a href="{{ url_for('shop.shop') }}" class="btn btn-primary btn-lg">Explore products <i class="fa-solid fa-arrow-right"></i></a>
+                <a href="#categories" class="btn btn-outline btn-lg">View categories</a>
+            </div>
+
+            <div class="hero-stats">
+                <div><h3 data-count="{{ stats.products }}">{{ stats.products }}</h3><p>Products</p></div>
+                <div><h3 data-count="{{ stats.brands }}">{{ stats.brands }}</h3><p>Top brands</p></div>
+                <div><h3 data-count="{{ stats.customers }}">{{ stats.customers }}</h3><p>Happy customers</p></div>
+            </div>
+        </div>
+
+        <div class="hero-image">
+            <div class="hero-frame">
+                <img src="https://images.unsplash.com/photo-1498049794561-7780e7231661?w=1000"
+                     alt="Modern electronics collection" onerror="this.remove()">
+                <div class="hero-frame-fallback" aria-hidden="true">
+                    <i class="fa-solid fa-snowflake"></i><i class="fa-solid fa-tv"></i><i class="fa-solid fa-gamepad"></i><i class="fa-solid fa-headphones"></i>
+                </div>
+            </div>
+
+            {% if trending %}
+            {% set t = trending[0] %}
+            <a class="float-card fc-1" href="{{ url_for('shop.product', slug=t.slug) }}">
+                <span class="fc-icon"><i class="fa-solid fa-fire"></i></span>
+                <span><small>Trending now</small><b>{{ t.name[:26] }}{{ '…' if t.name|length > 26 }}</b><em>{{ t.price|money }}</em></span>
+            </a>
+            {% endif %}
+            <div class="float-card fc-2">
+                <span class="fc-icon green"><i class="fa-solid fa-truck-fast"></i></span>
+                <span><small>Free delivery</small><b>Over {{ site.free_shipping_threshold|int|money }}</b></span>
+            </div>
+            <div class="float-card fc-3">
+                <span class="fc-icon blue"><i class="fa-solid fa-shield-halved"></i></span>
+                <span><small>Secure checkout</small><b>Warranty included</b></span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ BRAND MARQUEE ============ -->
+<section class="marquee" aria-label="Brands we carry">
+    <div class="marquee-track">
+        {% for _ in range(2) %}
+        <div class="marquee-group">
+            {% for b in brands %}<span>{{ b }}</span><i class="fa-solid fa-bolt"></i>{% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- ============ CATEGORIES ============ -->
+<section class="categories section-padding" id="categories">
+    <div class="container">
+        {{ section_heading("EXPLORE OUR COLLECTION", "Shop by category", "Find the technology you need in one place.") }}
+
+        <div class="category-grid">
+            {% for c in categories %}
+            <a class="category-card cat-{{ c.slug }} reveal {{ 'wide' if loop.index in (1, 8) }}" href="{{ url_for('shop.shop', category=c.slug) }}">
+                <span class="cc-glow"></span>
+                <i class="fa-solid {{ c.icon }} cc-icon"></i>
+                <div class="category-info">
+                    <h3>{{ c.name }}</h3>
+                    <p>{{ c.tagline }}</p>
+                    <span class="cc-count">{{ c.active_count }} products <i class="fa-solid fa-arrow-right"></i></span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- ============ PERSONALISED / TRENDING ============ -->
+{% if current_user and recs %}
+<section class="section-padding alt">
+    <div class="container">
+        <div class="section-head-row reveal">
+            <div>
+                <span class="eyebrow">JUST FOR YOU</span>
+                <h2>Recommended for you</h2>
+                <p class="muted">Picked from what you browse, buy and love - updated as you shop.</p>
+            </div>
+            <a class="link-arrow" href="{{ url_for('account.dashboard') }}">See my taste profile <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+        <div class="product-grid">
+            {% for r in recs[:4] %}{{ product_card(r.product, reason=r.reason, match=r.match) }}{% endfor %}
+        </div>
+    </div>
+</section>
+{% elif not current_user %}
+<section class="cta-strip">
+    <div class="container reveal">
+        <div>
+            <h3><i class="fa-solid fa-wand-magic-sparkles"></i> Get recommendations made for you</h3>
+            <p>Create a free account and tell us what you love - we'll curate the shop around you.</p>
+        </div>
+        <a class="btn btn-primary" href="{{ url_for('account.register') }}">Create free account</a>
+    </div>
+</section>
+{% endif %}
+
+<section class="section-padding {{ '' if current_user and recs else 'alt' }}">
+    <div class="container">
+        <div class="section-head-row reveal">
+            <div>
+                <span class="eyebrow">WHAT'S HOT</span>
+                <h2>Trending products</h2>
+                <p class="muted">What shoppers are viewing and buying right now.</p>
+            </div>
+            <a class="link-arrow" href="{{ url_for('shop.shop', sort='popular') }}">View all <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+        <div class="product-grid">
+            {% for p in trending[:8] %}{{ product_card(p) }}{% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- ============ PROMOTION ============ -->
+<section class="promo-section">
+    <div class="container promo-content">
+        <div class="promo-text reveal">
+            <span class="eyebrow light">LIMITED TIME OFFER</span>
+            <h2>Technology that moves you forward.</h2>
+            <p>Discover your next favourite device with NEXORA. Use code
+               <b class="coupon-chip" data-copy="{{ site.coupon_code }}" title="Click to copy">{{ site.coupon_code }}</b>
+               for {{ site.coupon_percent }}% off at checkout.</p>
+
+            <div class="countdown" data-countdown aria-label="Time left on today's deals">
+                <div><b data-cd="h">00</b><span>Hours</span></div>
+                <div><b data-cd="m">00</b><span>Mins</span></div>
+                <div><b data-cd="s">00</b><span>Secs</span></div>
+            </div>
+
+            <a href="{{ url_for('shop.shop', deals=1) }}" class="btn btn-light btn-lg">Shop deals <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+
+        <div class="promo-deals reveal">
+            {% for p in deals %}
+            <a class="deal-row" href="{{ url_for('shop.product', slug=p.slug) }}" data-track-click="{{ p.id }}">
+                <span class="deal-icon cat-{{ p.category.slug }}"><i class="fa-solid {{ p.category.icon }}"></i></span>
+                <span class="deal-info"><b>{{ p.name }}</b><small>{{ p.category.name }}</small></span>
+                <span class="deal-price"><strong>{{ p.price|money }}</strong><em>-{{ p.discount_pct }}%</em></span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- ============ FEATURED ============ -->
+<section class="products section-padding" id="products">
+    <div class="container">
+        {{ section_heading("OUR PREMIUM COLLECTION", "Featured products", "Explore our latest electronics and smart devices.") }}
+        <div class="product-grid">
+            {% for p in featured %}{{ product_card(p) }}{% endfor %}
+        </div>
+        <div class="center mt-40 reveal">
+            <a href="{{ url_for('shop.shop') }}" class="btn btn-outline btn-lg">Browse all {{ stats.products }} products <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+    </div>
+</section>
+
+<!-- ============ NEW ARRIVALS ============ -->
+<section class="section-padding alt">
+    <div class="container">
+        <div class="section-head-row reveal">
+            <div>
+                <span class="eyebrow">FRESH IN</span>
+                <h2>New arrivals</h2>
+            </div>
+            <a class="link-arrow" href="{{ url_for('shop.shop', sort='latest') }}">See what's new <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+        <div class="product-grid">
+            {% for p in newest %}{{ product_card(p) }}{% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- ============ BENEFITS ============ -->
+<section class="benefits section-padding" id="why">
+    <div class="container">
+        {{ section_heading("WHY CHOOSE NEXORA?", "Shopping made better", "We focus on quality, convenience and customer service.") }}
+        <div class="benefit-grid">
+            <div class="benefit-card reveal"><i class="fa-solid fa-truck-fast"></i><h3>Fast delivery</h3><p>Convenient doorstep delivery for all of your orders.</p></div>
+            <div class="benefit-card reveal"><i class="fa-solid fa-shield-halved"></i><h3>Quality focus</h3><p>Carefully selected electronics from trusted brands.</p></div>
+            <div class="benefit-card reveal"><i class="fa-solid fa-headset"></i><h3>Customer support</h3><p>We're here to help with your questions, any time.</p></div>
+            <div class="benefit-card reveal"><i class="fa-solid fa-tags"></i><h3>Great offers</h3><p>Discover products at attractive prices every week.</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ REAL REVIEWS ============ -->
+{% if testimonials %}
+<section class="section-padding alt">
+    <div class="container">
+        {{ section_heading("LOVED BY SHOPPERS", "What customers are saying") }}
+        <div class="testimonial-grid">
+            {% for t in testimonials %}
+            <figure class="testimonial reveal">
+                {{ stars(t.rating) }}
+                <blockquote>“{{ t.comment }}”</blockquote>
+                <figcaption><span class="avatar sm">{{ t.user_name[0] }}</span><span><b>{{ t.user_name }}</b><small>on {{ t.product }}</small></span></figcaption>
+            </figure>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- ============ RECENTLY VIEWED ============ -->
+{% if recent %}
+<section class="section-padding">
+    <div class="container">
+        <div class="section-head-row reveal"><div><span class="eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2>Recently viewed</h2></div></div>
+        <div class="product-grid">{% for p in recent %}{{ product_card(p) }}{% endfor %}</div>
+    </div>
+</section>
+{% endif %}
+
+{% endblock %}

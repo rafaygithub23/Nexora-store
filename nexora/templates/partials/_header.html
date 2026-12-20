@@ -1,0 +1,88 @@
+<div class="announce" id="announce">
+    <div class="container">
+        <span><i class="fa-solid fa-bolt"></i> {{ site.announcement }}</span>
+        <button type="button" data-dismiss="announce" aria-label="Dismiss"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+</div>
+
+<header class="header" id="header">
+    <div class="container nav-container">
+
+        <a href="{{ url_for('main.home') }}" class="logo" aria-label="NEXORA home">NEX<span>ORA.</span></a>
+
+        <nav class="navbar" id="navbar" aria-label="Main">
+            <a href="{{ url_for('main.home') }}" class="{{ 'active' if request.endpoint == 'main.home' }}">Home</a>
+            <a href="{{ url_for('shop.shop') }}" class="{{ 'active' if request.endpoint in ('shop.shop', 'shop.product') and not request.args.get('deals') }}">Shop</a>
+
+            <div class="nav-drop">
+                <a href="{{ url_for('main.categories') }}" class="{{ 'active' if request.endpoint == 'main.categories' }}">
+                    Categories <i class="fa-solid fa-chevron-down"></i>
+                </a>
+                <div class="mega">
+                    {% for c in nav_categories %}
+                    <a href="{{ url_for('shop.shop', category=c.slug) }}">
+                        <i class="fa-solid {{ c.icon }}"></i>
+                        <span><b>{{ c.name }}</b><small>{{ c.tagline }}</small></span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <a href="{{ url_for('shop.shop', deals=1) }}" class="{{ 'active' if request.args.get('deals') }}">Deals <em class="hot">HOT</em></a>
+            <a href="{{ url_for('main.about') }}" class="{{ 'active' if request.endpoint == 'main.about' }}">About</a>
+            <a href="{{ url_for('main.contact') }}" class="{{ 'active' if request.endpoint == 'main.contact' }}">Contact</a>
+        </nav>
+
+        <form class="nav-search" id="navSearchForm" action="{{ url_for('shop.shop') }}" method="get" role="search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" name="q" id="navSearch" value="{{ request.args.get('q', '') if request.endpoint == 'shop.shop' }}"
+                   placeholder="Search ACs, TVs, consoles…" autocomplete="off" aria-label="Search products">
+            <div class="suggest" id="suggest" hidden></div>
+        </form>
+
+        <div class="nav-actions">
+            <button class="icon-btn search-toggle" id="searchToggle" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></button>
+
+            <button class="icon-btn" id="themeBtn" aria-label="Toggle dark mode"><i class="fa-solid fa-moon"></i></button>
+
+            <a class="icon-btn hide-sm" href="{{ url_for('shop.wishlist') }}" aria-label="Wishlist"><i class="fa-regular fa-heart"></i></a>
+
+            {% if current_user %}
+            <a class="icon-btn" href="{{ url_for('account.notifications') }}" aria-label="Notifications">
+                <i class="fa-regular fa-bell"></i>
+                {% if unread_count %}<span class="badge-dot">{{ unread_count if unread_count < 10 else '9+' }}</span>{% endif %}
+            </a>
+            {% endif %}
+
+            <a class="icon-btn cart-btn" id="cartBtn" href="{{ url_for('cart.view') }}" aria-label="Cart">
+                <i class="fa-solid fa-bag-shopping"></i>
+                <span class="badge-dot {{ '' if cart_count else 'is-empty' }}" id="cartCount">{{ cart_count }}</span>
+            </a>
+
+            {% if current_user %}
+            <div class="user-menu">
+                <button class="avatar" id="userBtn" aria-haspopup="true" aria-label="Account menu">{{ current_user.name[0]|upper }}</button>
+                <div class="user-dropdown" id="userDrop">
+                    <div class="ud-head"><b>{{ current_user.name }}</b><small>{{ current_user.email }}</small></div>
+                    <a href="{{ url_for('account.dashboard') }}"><i class="fa-solid fa-gauge-high"></i> My dashboard</a>
+                    <a href="{{ url_for('cart.orders') }}"><i class="fa-solid fa-box"></i> My orders</a>
+                    <a href="{{ url_for('shop.wishlist') }}"><i class="fa-regular fa-heart"></i> Wishlist</a>
+                    <a href="{{ url_for('account.profile') }}"><i class="fa-solid fa-sliders"></i> Profile &amp; preferences</a>
+                    {% if current_user.is_admin %}
+                    <a href="{{ url_for('admin.dashboard') }}" class="ud-admin"><i class="fa-solid fa-screwdriver-wrench"></i> Admin panel</a>
+                    {% endif %}
+                    <form method="post" action="{{ url_for('account.logout') }}">
+                        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                        <button type="submit"><i class="fa-solid fa-arrow-right-from-bracket"></i> Sign out</button>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <a class="btn btn-ghost btn-sm hide-sm" href="{{ url_for('account.login') }}">Sign in</a>
+            <a class="btn btn-primary btn-sm" href="{{ url_for('account.register') }}">Join</a>
+            {% endif %}
+
+            <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open navigation"><i class="fa-solid fa-bars"></i></button>
+        </div>
+    </div>
+</header>

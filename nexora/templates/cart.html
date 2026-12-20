@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import product_card, visual with context %}
+{% block title %}Your cart | NEXORA{% endblock %}
+
+{% block content %}
+<section class="page-hero compact">
+    <div class="container">
+        <nav class="breadcrumb"><a href="{{ url_for('main.home') }}">Home</a><i class="fa-solid fa-chevron-right"></i><span>Cart</span></nav>
+        <h1>Your cart</h1>
+    </div>
+</section>
+
+<section class="section-padding tight">
+    <div class="container">
+        {% if s.lines %}
+        <div class="cart-layout">
+            <div class="cart-lines">
+
+                {% if s.free_ship_gap > 0 %}
+                <div class="ship-progress card">
+                    <p><i class="fa-solid fa-truck-fast"></i> Add <b>{{ s.free_ship_gap|money }}</b> more for <b>free delivery</b></p>
+                    <div class="bar"><i style="width: {{ [100 * (s.threshold - s.free_ship_gap) / s.threshold, 100]|min }}%"></i></div>
+                </div>
+                {% else %}
+                <div class="ship-progress card done"><p><i class="fa-solid fa-circle-check"></i> You've unlocked <b>free delivery</b>!</p></div>
+                {% endif %}
+
+                {% for l in s.lines %}
+                {% set p = l.product %}
+                <article class="cart-line card">
+                    <a class="cl-visual" href="{{ url_for('shop.product', slug=p.slug) }}">{{ visual(p) }}</a>
+                    <div class="cl-info">
+                        <span class="pc-cat">{{ p.category.name }}</span>
+                        <h3><a href="{{ url_for('shop.product', slug=p.slug) }}">{{ p.name }}</a></h3>
+                        <p class="muted">{{ p.price|money }} each{% if p.stock <= 5 %} · <span class="warn">only {{ p.stock }} left</span>{% endif %}</p>
+                        <form method="post" action="{{ url_for('cart.remove') }}" class="inline">
+                            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                            <input type="hidden" name="product_id" value="{{ p.id }}">
+                            <button class="link-btn" type="submit"><i class="fa-regular fa-trash-can"></i> Remove</button>
+                        </form>
+                    </div>
+                    <form method="post" action="{{ url_for('cart.update') }}" class="cl-qty">
+                        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                        <input type="hidden" name="product_id" value="{{ p.id }}">
+                        <div class="qty-stepper" data-max="{{ [p.stock, 10]|min }}">
+                            <button type="button" data-step="-1" aria-label="Decrease">−</button>
+                            <input type="number" name="qty" value="{{ l.qty }}" min="0" max="{{ [p.stock, 10]|min }}" data-autosubmit aria-label="Quantity">
+                            <button type="button" data-step="1" aria-label="Increase">+</button>
+                        </div>
+                    </form>
+                    <div class="cl-total">{{ l.total|money }}</div>
+                </article>
+                {% endfor %}
+            </div>
+
+            <aside class="summary card">
+                <h3>Order summary</h3>
+                <form class="coupon-form" method="post" action="{{ url_for('cart.coupon') }}">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                    {% if s.coupon %}
+                    <div class="coupon-applied"><i class="fa-solid fa-ticket"></i> <b>{{ s.coupon }}</b> applied
+                        <button class="link-btn" name="remove" value="1">Remove</button></div>
+                    {% else %}
+                    <input type="text" name="code" placeholder="Coupon code" aria-label="Coupon code">
+                    <button class="btn btn-dark btn-sm" type="submit">Apply</button>
+                    {% endif %}
+                </form>
+                <dl class="totals">
+                    <div><dt>Subtotal ({{ s.count }} item{{ '' if s.count == 1 else 's' }})</dt><dd>{{ s.subtotal|money }}</dd></div>
+                    {% if s.discount %}<div class="disc"><dt>Discount</dt><dd>− {{ s.discount|money }}</dd></div>{% endif %}
+                    <div><dt>Delivery</dt><dd>{{ 'Free' if not s.shipping else s.shipping|money }}</dd></div>
+                    <div class="grand"><dt>Total</dt><dd>{{ s.total|money }}</dd></div>
+                </dl>
+                <a class="btn btn-primary btn-lg btn-block" href="{{ url_for('cart.checkout') }}">Checkout <i class="fa-solid fa-arrow-right"></i></a>
+                <a class="btn btn-ghost btn-block" href="{{ url_for('shop.shop') }}">Continue shopping</a>
+            </aside>
+        </div>
+
+        {% if suggestions %}
+        <div class="section-head-row mt-40"><div><span class="eyebrow">DON'T FORGET</span><h2>Popular add-ons</h2></div></div>
+        <div class="product-grid">{% for p in suggestions %}{{ product_card(p) }}{% endfor %}</div>
+        {% endif %}
+
+        {% else %}
+        <div class="empty-state">
+            <i class="fa-solid fa-bag-shopping"></i>
+            <h3>Your cart is empty</h3>
+            <p>Looks like you haven't added anything yet.</p>
+            <a class="btn btn-primary" href="{{ url_for('shop.shop') }}">Start shopping</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

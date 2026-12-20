@@ -1,0 +1,61 @@
+{% extends "admin/base.html" %}
+{% block page_title_tag %}Reports{% endblock %}
+{% block page_title %}Reports &amp; analytics{% endblock %}
+{% block page_sub %}Sales, user activity and product performance - export any report as CSV.{% endblock %}
+{% block page_actions %}<a class="btn btn-primary btn-sm" href="{{ url_for('admin.report_csv', kind=kind) }}"><i class="fa-solid fa-download"></i> Download CSV</a>{% endblock %}
+
+{% block admin_content %}
+<div class="pill-tabs big">
+    <a class="{{ 'active' if kind == 'sales' }}" href="{{ url_for('admin.reports', kind='sales') }}"><i class="fa-solid fa-sack-dollar"></i> Sales</a>
+    <a class="{{ 'active' if kind == 'users' }}" href="{{ url_for('admin.reports', kind='users') }}"><i class="fa-solid fa-user-clock"></i> User activity</a>
+    <a class="{{ 'active' if kind == 'products' }}" href="{{ url_for('admin.reports', kind='products') }}"><i class="fa-solid fa-ranking-star"></i> Product performance</a>
+</div>
+
+<div class="admin-grid g-2-1">
+    <div class="card">
+        <div class="card-head"><h3>{{ {'sales': 'Revenue per day', 'users': 'Behaviour over time', 'products': 'Revenue by category'}[kind] }}</h3></div>
+        <div class="chart-box short"><canvas id="reportChart"></canvas></div>
+    </div>
+    <div class="card">
+        {% if kind == 'users' %}
+        <div class="card-head"><h3>Avg. time on page</h3><span class="muted small">overall {{ extra.time_on_pages.avg }}s</span></div>
+        {% for r in extra.time_on_pages.rows %}
+        <div class="bar-row"><span class="wide">{{ r.page }}</span><div class="bar"><i style="width: {{ [r.seconds, 150]|min / 1.5 }}%"></i></div><em>{{ r.seconds|round|int }}s</em></div>
+        {% else %}<p class="muted">No timing data yet.</p>{% endfor %}
+        {% else %}
+        <div class="card-head"><h3>Top searches</h3></div>
+        <div class="tag-cloud">{% for s in searches %}<span class="tag">{{ s.query }} <em>{{ s.count }}</em></span>{% else %}<span class="muted">No searches yet.</span>{% endfor %}</div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head"><h3>{{ {'sales': 'Orders - last 90 days', 'users': 'Customer activity (90 days)', 'products': 'Product performance (90 days)'}[kind] }}</h3><span class="muted small">{{ rows|length }} rows</span></div>
+    <div class="table-wrap">
+        <table class="table dense">
+            <thead><tr>{% for c in columns %}<th class="{{ 'num' if rows and rows[0][c] is number }}">{{ c }}</th>{% endfor %}</tr></thead>
+            <tbody>
+            {% for r in rows %}
+            <tr>{% for c in columns %}<td class="{{ 'num' if r[c] is number }}">{{ '{:,}'.format(r[c]) if r[c] is number and r[c] is not float else r[c] }}</td>{% endfor %}</tr>
+            {% else %}<tr><td colspan="{{ columns|length or 1 }}" class="muted center">Nothing to report yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block admin_scripts %}
+<script>
+var C = {{ extra.chart|tojson }};
+{% if kind == 'sales' %}
+NX.chart("reportChart", "line", C.labels, [{ label: "Revenue (Rs.)", data: C.revenue, color: "#ff5a1f", fill: true, tension: .35 }]);
+{% elif kind == 'products' %}
+NX.chart("reportChart", "bar", C.labels, [{ label: "Revenue (Rs.)", data: C.values, color: "#ff5a1f", radius: 6 }]);
+{% else %}
+NX.chart("reportChart", "line", C.labels, [
+    { label: "Views", data: C.series.view, color: "#ff5a1f", tension: .35 },
+    { label: "Clicks", data: C.series.click, color: "#12b886", tension: .35 },
+    { label: "Searches", data: C.series.search, color: "#3b82f6", tension: .35 }]);
+{% endif %}
+</script>
+{% endblock %}

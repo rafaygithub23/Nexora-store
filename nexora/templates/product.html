@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import product_card, stars, visual with context %}
+{% block title %}{{ product.name }} | NEXORA{% endblock %}
+{% block description %}{{ product.description[:150] }}{% endblock %}
+
+{% block content %}
+<section class="page-hero compact">
+    <div class="container">
+        <nav class="breadcrumb">
+            <a href="{{ url_for('main.home') }}">Home</a><i class="fa-solid fa-chevron-right"></i>
+            <a href="{{ url_for('shop.shop', category=product.category.slug) }}">{{ product.category.name }}</a><i class="fa-solid fa-chevron-right"></i>
+            <span>{{ product.name }}</span>
+        </nav>
+    </div>
+</section>
+
+<section class="section-padding tight" data-page-product="{{ product.id }}">
+    <div class="container pdp">
+
+        <div class="pdp-gallery reveal">
+            <div class="pdp-visual">
+                {{ visual(product) }}
+                {% if product.badge %}<span class="chip chip-badge">{{ product.badge }}</span>{% endif %}
+                {% if product.discount_pct %}<span class="chip chip-off">-{{ product.discount_pct }}%</span>{% endif %}
+            </div>
+            <div class="trust-row">
+                <span><i class="fa-solid fa-truck-fast"></i> Fast delivery</span>
+                <span><i class="fa-solid fa-shield-halved"></i> Brand warranty</span>
+                <span><i class="fa-solid fa-rotate-left"></i> 7-day returns</span>
+            </div>
+        </div>
+
+        <div class="pdp-info reveal">
+            <a class="pc-cat" href="{{ url_for('shop.shop', category=product.category.slug) }}">{{ product.category.name }}</a>
+            <h1>{{ product.name }}</h1>
+            <p class="pdp-brand">by <a href="{{ url_for('shop.shop', brand=product.brand) }}">{{ product.brand }}</a></p>
+
+            <div class="pc-rating big">
+                {{ stars(product.rating_avg) }}
+                <a href="#reviews">{% if product.rating_count %}{{ '%.1f'|format(product.rating_avg) }} · {{ product.rating_count }} review{{ '' if product.rating_count == 1 else 's' }}{% else %}Be the first to review{% endif %}</a>
+            </div>
+
+            <div class="pdp-price">
+                <strong>{{ product.price|money }}</strong>
+                {% if product.old_price %}<s>{{ product.old_price|money }}</s><span class="save">Save {{ (product.old_price - product.price)|money }}</span>{% endif %}
+            </div>
+
+            <p class="pdp-desc">{{ product.description }}</p>
+
+            <ul class="spec-pills">
+                {% for k, v in product.specs.items() %}{% if loop.index <= 4 %}<li><small>{{ k }}</small><b>{{ v }}</b></li>{% endif %}{% endfor %}
+            </ul>
+
+            <div class="stock-line {{ 'low' if product.stock and product.stock <= 5 }} {{ 'out' if not product.in_stock }}">
+                {% if not product.in_stock %}<i class="fa-solid fa-circle-xmark"></i> Out of stock
+                {% elif product.stock <= 5 %}<i class="fa-solid fa-fire"></i> Only {{ product.stock }} left - order soon
+                {% else %}<i class="fa-solid fa-circle-check"></i> In stock{% endif %}
+            </div>
+
+            <div class="buy-row">
+                <div class="qty-stepper" data-max="{{ [product.stock, 10]|min }}">
+                    <button type="button" data-step="-1" aria-label="Decrease">−</button>
+                    <input type="number" id="qty" value="1" min="1" max="{{ [product.stock, 10]|min }}" aria-label="Quantity">
+                    <button type="button" data-step="1" aria-label="Increase">+</button>
+                </div>
+                <button class="btn btn-primary btn-lg grow" data-add-cart="{{ product.id }}" data-qty-input="#qty" {{ 'disabled' if not product.in_stock }}>
+                    <i class="fa-solid fa-bag-shopping"></i> Add to cart
+                </button>
+                <button class="btn btn-outline btn-lg icon-only wish-btn-lg {{ 'active' if in_wishlist }}" data-wish="{{ product.id }}" aria-label="Save to wishlist">
+                    <i class="{{ 'fa-solid' if in_wishlist else 'fa-regular' }} fa-heart"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ TABS ============ -->
+<section class="section-padding tight">
+    <div class="container" data-tabs>
+        <div class="tab-bar">
+            <button class="tab active" data-tab="specs">Specifications</button>
+            <button class="tab" data-tab="about">About this item</button>
+            <button class="tab" data-tab="reviews" id="reviews">Reviews ({{ product.rating_count }})</button>
+        </div>
+
+        <div class="tab-panel active" data-panel="specs">
+            <table class="spec-table">
+                <tr><th>Brand</th><td>{{ product.brand }}</td></tr>
+                <tr><th>Category</th><td>{{ product.category.name }}</td></tr>
+                {% for k, v in product.specs.items() %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}
+            </table>
+        </div>
+
+        <div class="tab-panel" data-panel="about"><p class="lead">{{ product.description }}</p>
+            <p class="muted">Delivered with the manufacturer's warranty. Free delivery on larger orders; returns accepted within 7 days if unused and in original packaging.</p></div>
+
+        <div class="tab-panel" data-panel="reviews">
+            <div class="reviews-layout">
+                <div class="review-summary card">
+                    <div class="rs-score">{{ '%.1f'|format(product.rating_avg) if product.rating_count else '–' }}</div>
+                    {{ stars(product.rating_avg) }}
+                    <p class="muted">{{ product.rating_count }} review{{ '' if product.rating_count == 1 else 's' }}</p>
+                    {% for star in (5, 4, 3, 2, 1) %}
+                    {% set n = distribution.get(star, 0) %}
+                    <div class="bar-row"><span>{{ star }}★</span><div class="bar"><i style="width: {{ (100 * n / reviews|length) if reviews else 0 }}%"></i></div><em>{{ n }}</em></div>
+                    {% endfor %}
+                </div>
+
+                <div class="review-main">
+                    {% if current_user %}
+                    <form class="card review-form" method="post" action="{{ url_for('shop.review', slug=product.slug) }}">
+                        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                        <h4>{{ 'Update your review' if my_review else 'Write a review' }}</h4>
+                        <div class="star-input" role="radiogroup" aria-label="Your rating">
+                            {% for i in (5, 4, 3, 2, 1) %}
+                            <input type="radio" id="star{{ i }}" name="rating" value="{{ i }}" {{ 'checked' if my_review and my_review.rating == i }} required>
+                            <label for="star{{ i }}" title="{{ i }} stars"><i class="fa-solid fa-star"></i></label>
+                            {% endfor %}
+                        </div>
+                        <input type="text" name="title" maxlength="80" placeholder="Headline (optional)" value="{{ my_review.title if my_review }}">
+                        <textarea name="comment" rows="3" maxlength="800" placeholder="What did you like or dislike?" required>{{ my_review.comment if my_review }}</textarea>
+                        <button class="btn btn-primary" type="submit">{{ 'Update review' if my_review else 'Post review' }}</button>
+                    </form>
+                    {% else %}
+                    <div class="card review-login"><p>Sign in to share your experience with this product.</p>
+                        <a class="btn btn-primary" href="{{ url_for('account.login', next=request.path) }}">Sign in to review</a></div>
+                    {% endif %}
+
+                    {% for r in reviews %}
+                    <article class="review">
+                        <header>
+                            <span class="avatar sm">{{ r.user_name[0] }}</span>
+                            <div><b>{{ r.user_name }}</b>
+                                {% if r.user_id in buyers %}<span class="verified"><i class="fa-solid fa-circle-check"></i> Verified purchase</span>{% endif %}
+                                <small>{{ r.ts|dt }}</small></div>
+                            {{ stars(r.rating) }}
+                        </header>
+                        {% if r.title %}<h5>{{ r.title }}</h5>{% endif %}
+                        <p>{{ r.comment }}</p>
+                    </article>
+                    {% else %}
+                    <p class="muted">No reviews yet - yours could be the first.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ RECOMMENDATIONS ============ -->
+{% if also_bought %}
+<section class="section-padding alt tight">
+    <div class="container">
+        <div class="section-head-row reveal"><div><span class="eyebrow">COMPLETE THE SET</span><h2>Customers also bought</h2></div></div>
+        <div class="product-grid">{% for p in also_bought %}{{ product_card(p) }}{% endfor %}</div>
+    </div>
+</section>
+{% endif %}
+
+{% if similar %}
+<section class="section-padding tight">
+    <div class="container">
+        <div class="section-head-row reveal"><div><span class="eyebrow">YOU MIGHT ALSO LIKE</span><h2>Similar products</h2></div></div>
+        <div class="product-grid">{% for p in similar %}{{ product_card(p) }}{% endfor %}</div>
+    </div>
+</section>
+{% endif %}
+
+{% if recent %}
+<section class="section-padding alt tight">
+    <div class="container">
+        <div class="section-head-row reveal"><div><span class="eyebrow">YOUR HISTORY</span><h2>Recently viewed</h2></div></div>
+        <div class="product-grid">{% for p in recent %}{{ product_card(p) }}{% endfor %}</div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

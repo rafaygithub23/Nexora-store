@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Help center & FAQ | NEXORA{% endblock %}
+
+{% set faqs = [
+    ("Ordering", [
+        ("How do I place an order?", "Create a free account, add products to your cart, then head to checkout. Enter your delivery details, pick a payment method and confirm - you'll get an order number straight away."),
+        ("Can I change or cancel my order?", "Yes. While an order is still Pending or Processing you can cancel it from My orders. Once it has shipped, please contact support."),
+        ("How do coupon codes work?", "Enter your code in the cart. The discount is applied to your subtotal before shipping is calculated."),
+    ]),
+    ("Delivery & payment", [
+        ("Is delivery free?", "Delivery is free on orders above the free-shipping threshold shown in your cart. Smaller orders pay a flat delivery fee."),
+        ("Which payment methods do you accept?", "Cash on Delivery, Bank Transfer and a demo card option. No card details are ever stored on this site."),
+    ]),
+    ("Account & recommendations", [
+        ("How does 'Recommended for you' work?", "We look at the products you view, click, add to your cart, buy and review, then blend similar-shopper behaviour, product similarity and what's trending. Your favourite categories in Profile & preferences give it a head start."),
+        ("Can I turn my history off?", "Your browsing and purchase history only power your own recommendations. Contact us and we'll help with any data request."),
+        ("I forgot my password.", "Please contact support from the Contact page and we'll help you recover access."),
+    ]),
+] %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <nav class="breadcrumb"><a href="{{ url_for('main.home') }}">Home</a><i class="fa-solid fa-chevron-right"></i><span>Help center</span></nav>
+        <h1>How can we help?</h1>
+        <p>Quick answers to the questions we hear most.</p>
+    </div>
+</section>
+
+<section class="section-padding">
+    <div class="container narrow">
+        {% for group, items in faqs %}
+        <h3 class="faq-group reveal">{{ group }}</h3>
+        {% for q, a in items %}
+        <details class="faq reveal">
+            <summary>{{ q }}<i class="fa-solid fa-plus"></i></summary>
+            <p>{{ a }}</p>
+        </details>
+        {% endfor %}
+        {% endfor %}
+
+        <div class="cta-card reveal">
+            <h3>Still need a hand?</h3>
+            <p>Our team is happy to help.</p>
+            <a class="btn btn-primary" href="{{ url_for('main.contact') }}">Contact support</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

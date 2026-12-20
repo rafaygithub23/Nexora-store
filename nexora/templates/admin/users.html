@@ -1,0 +1,42 @@
+{% extends "admin/base.html" %}
+{% block page_title_tag %}Users{% endblock %}
+{% block page_title %}Users{% endblock %}
+{% block page_sub %}Role-based access: customers shop, admins manage.{% endblock %}
+
+{% block admin_content %}
+<div class="card">
+    <form class="table-filters" method="get">
+        <div class="search-field"><i class="fa-solid fa-magnifying-glass"></i><input name="q" value="{{ q }}" placeholder="Search name or e-mail…"></div>
+        <button class="btn btn-dark btn-sm">Search</button>
+    </form>
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Joined</th><th>Last login</th><th class="num">Spent</th><th></th></tr></thead>
+            <tbody>
+            {% for u in users %}
+            <tr>
+                <td><span class="avatar sm">{{ u.name[0] }}</span> <b>{{ u.name }}</b><small>{{ u.email }}</small></td>
+                <td><span class="status {{ 'status-shipped' if u.is_admin else 'status-pending' }}">{{ u.role }}</span></td>
+                <td><span class="status {{ 'status-delivered' if u.is_active else 'status-cancelled' }}">{{ 'Active' if u.is_active else 'Disabled' }}</span></td>
+                <td>{{ u.created_at|dt }}</td>
+                <td>{{ u.last_login|ago if u.last_login else '–' }}</td>
+                <td class="num">{{ spend.get(u.id, 0)|money }}</td>
+                <td class="actions">
+                    {% if u.id != current_user.id %}
+                    <form method="post" action="{{ url_for('admin.user_update', uid=u.id) }}">
+                        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="role">
+                        <button class="btn btn-ghost btn-xs" title="Toggle admin role">{{ 'Make customer' if u.is_admin else 'Make admin' }}</button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin.user_update', uid=u.id) }}" data-confirm="{{ 'Disable' if u.is_active else 'Enable' }} {{ u.name }}?">
+                        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="action" value="toggle">
+                        <button class="btn btn-ghost btn-xs {{ 'danger' if u.is_active }}">{{ 'Disable' if u.is_active else 'Enable' }}</button>
+                    </form>
+                    {% else %}<span class="muted small">You</span>{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

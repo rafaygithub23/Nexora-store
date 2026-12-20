@@ -1,0 +1,49 @@
+{% extends "admin/base.html" %}
+{% from "partials/macros.html" import visual %}
+{% block page_title_tag %}{{ 'New product' if is_new else 'Edit product' }}{% endblock %}
+{% block page_title %}{{ 'Add product' if is_new else 'Edit product' }}{% endblock %}
+{% block page_sub %}{{ '' if is_new else product.name }}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.products') }}"><i class="fa-solid fa-arrow-left"></i> Back</a>{% endblock %}
+
+{% block admin_content %}
+{# values: submitted form (on error) > product > empty #}
+{% macro val(field, default='') %}{{ form.get(field) if form and field in form else (product[field] if product[field] is not none else default) }}{% endmacro %}
+
+<form class="card form-grid" method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+    <div class="form-group span-2"><label for="name">Product name</label>
+        <input id="name" name="name" value="{{ val('name') }}" required></div>
+
+    <div class="form-group"><label for="brand">Brand</label><input id="brand" name="brand" value="{{ val('brand') }}" required></div>
+    <div class="form-group"><label for="category_id">Category</label>
+        <select id="category_id" name="category_id" required>
+            <option value="">Choose…</option>
+            {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if (val('category_id')|string) == (c.id|string) }}>{{ c.name }}</option>{% endfor %}
+        </select></div>
+
+    <div class="form-group"><label for="price">Price (Rs.)</label><input id="price" name="price" type="number" min="1" value="{{ val('price') }}" required></div>
+    <div class="form-group"><label for="old_price">Old price (optional, shows a discount)</label><input id="old_price" name="old_price" type="number" min="0" value="{{ val('old_price') }}"></div>
+
+    <div class="form-group"><label for="stock">Stock</label><input id="stock" name="stock" type="number" min="0" value="{{ val('stock', 0) }}" required></div>
+    <div class="form-group"><label for="badge">Badge (optional)</label><input id="badge" name="badge" maxlength="30" placeholder="New, Deal, Premium…" value="{{ val('badge') }}"></div>
+
+    <div class="form-group span-2"><label for="image_url">Image URL (optional)</label>
+        <input id="image_url" name="image_url" placeholder="https://…" value="{{ val('image_url') }}">
+        <small class="muted">Leave blank to show a styled category tile.</small></div>
+
+    <div class="form-group span-2"><label for="description">Description</label>
+        <textarea id="description" name="description" rows="3">{{ val('description') }}</textarea></div>
+
+    <div class="form-group span-2"><label for="specs">Specifications <small class="muted">(one per line, “Name: value”)</small></label>
+        <textarea id="specs" name="specs" rows="5" placeholder="Capacity: 1.5 Ton&#10;Type: Inverter">{% if form and 'specs' in form %}{{ form.get('specs') }}{% else %}{% for k, v in product.specs.items() %}{{ k }}: {{ v }}
+{% endfor %}{% endif %}</textarea></div>
+
+    <label class="switch-row span-2"><input type="checkbox" name="featured" {{ 'checked' if (form.get('featured') if form and form else product.featured) }}><span>Feature this product on the home page</span></label>
+
+    <div class="form-actions span-2">
+        <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> {{ 'Create product' if is_new else 'Save changes' }}</button>
+        <a class="btn btn-ghost" href="{{ url_for('admin.products') }}">Cancel</a>
+    </div>
+</form>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_badge %}
+{% block title %}Order {{ order.number }} | NEXORA{% endblock %}
+
+{% block content %}
+<section class="page-hero compact">
+    <div class="container">
+        <nav class="breadcrumb"><a href="{{ url_for('cart.orders') }}">Orders</a><i class="fa-solid fa-chevron-right"></i><span>{{ order.number }}</span></nav>
+        <h1>Order {{ order.number }} {{ status_badge(order.status) }}</h1>
+    </div>
+</section>
+
+<section class="section-padding tight">
+    <div class="container narrow-lg">
+
+        {% if placed %}
+        <div class="success-banner card">
+            <i class="fa-solid fa-circle-check"></i>
+            <div><h3>Thank you - your order is in!</h3><p>We've sent updates to your notifications. Keep this number handy: <b>{{ order.number }}</b>.</p></div>
+        </div>
+        {% endif %}
+
+        {% set steps = ['Pending', 'Processing', 'Shipped', 'Delivered'] %}
+        {% if order.status != 'Cancelled' %}
+        <ol class="tracker">
+            {% for st in steps %}
+            <li class="{{ 'done' if steps.index(order.status) >= loop.index0 }}"><span>{{ loop.index }}</span>{{ st }}</li>
+            {% endfor %}
+        </ol>
+        {% endif %}
+
+        <div class="card">
+            <h3>Items</h3>
+            <table class="table plain">
+                <thead><tr><th>Product</th><th class="num">Price</th><th class="num">Qty</th><th class="num">Total</th></tr></thead>
+                <tbody>
+                {% for i in order.items %}
+                <tr>
+                    <td>{% if i.product and i.product.is_active %}<a href="{{ url_for('shop.product', slug=i.product.slug) }}">{{ i.name }}</a>{% else %}{{ i.name }}{% endif %}</td>
+                    <td class="num">{{ i.price|money }}</td><td class="num">{{ i.quantity }}</td><td class="num">{{ i.line_total|money }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            <dl class="totals right">
+                <div><dt>Subtotal</dt><dd>{{ order.subtotal|money }}</dd></div>
+                {% if order.discount %}<div class="disc"><dt>Discount {{ order.coupon_code }}</dt><dd>− {{ order.discount|money }}</dd></div>{% endif %}
+                <div><dt>Delivery</dt><dd>{{ 'Free' if not order.shipping else order.shipping|money }}</dd></div>
+                <div class="grand"><dt>Total</dt><dd>{{ order.total|money }}</dd></div>
+            </dl>
+        </div>
+
+        <div class="two-col">
+            <div class="card"><h3>Delivery to</h3><p>{{ order.ship_name }}<br>{{ order.ship_address }}<br>{{ order.ship_city }}<br>{{ order.ship_phone }}</p></div>
+            <div class="card"><h3>Payment</h3><p>{{ order.payment_method }}<br><span class="muted">Placed {{ order.created_at|dt('%d %b %Y, %H:%M') }}</span></p></div>
+        </div>
+
+        {% if order.status in ('Pending', 'Processing') %}
+        <form method="post" action="{{ url_for('cart.cancel', number=order.number) }}" data-confirm="Cancel this order?">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-outline danger" type="submit"><i class="fa-solid fa-ban"></i> Cancel order</button>
+        </form>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

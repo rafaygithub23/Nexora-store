@@ -1,0 +1,117 @@
+{% extends "admin/base.html" %}
+{% from "partials/macros.html" import status_badge %}
+{% block page_title_tag %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_sub %}Sales, behaviour and system health at a glance.{% endblock %}
+{% block page_actions %}
+<a class="btn btn-outline btn-sm" href="{{ url_for('admin.reports') }}"><i class="fa-solid fa-file-lines"></i> Reports</a>
+<a class="btn btn-primary btn-sm" href="{{ url_for('admin.product_new') }}"><i class="fa-solid fa-plus"></i> Add product</a>
+{% endblock %}
+
+{% block admin_content %}
+<div class="kpi-grid">
+    <div class="kpi reveal">
+        <span class="kpi-icon orange"><i class="fa-solid fa-sack-dollar"></i></span>
+        <small>Revenue (30 days)</small><b>{{ k.revenue_30|money }}</b>
+        <em class="{{ 'up' if k.revenue_growth >= 0 else 'down' }}"><i class="fa-solid fa-arrow-{{ 'up' if k.revenue_growth >= 0 else 'down' }}"></i> {{ k.revenue_growth|abs }}% vs prior 30d</em>
+    </div>
+    <div class="kpi reveal">
+        <span class="kpi-icon blue"><i class="fa-solid fa-receipt"></i></span>
+        <small>Orders (all time)</small><b>{{ k.orders }}</b>
+        <em><a href="{{ url_for('admin.orders', status='Pending') }}">{{ k.pending }} pending</a></em>
+    </div>
+    <div class="kpi reveal">
+        <span class="kpi-icon green"><i class="fa-solid fa-users"></i></span>
+        <small>Customers</small><b>{{ k.customers }}</b>
+        <em>Avg order {{ k.aov|money }}</em>
+    </div>
+    <div class="kpi reveal">
+        <span class="kpi-icon purple"><i class="fa-solid fa-bullseye"></i></span>
+        <small>Conversion (30 days)</small><b>{{ k.conversion }}%</b>
+        <em>{{ k.sessions }} sessions</em>
+    </div>
+</div>
+
+<div class="admin-grid g-2-1">
+    <div class="card reveal">
+        <div class="card-head"><h3>Sales - last 30 days</h3><span class="muted small">Revenue &amp; orders</span></div>
+        <div class="chart-box"><canvas id="salesChart"></canvas></div>
+    </div>
+    <div class="card reveal">
+        <div class="card-head"><h3>Revenue by category</h3></div>
+        <div class="chart-box"><canvas id="catChart"></canvas></div>
+    </div>
+</div>
+
+<div class="admin-grid g-1-1-1">
+    <div class="card reveal">
+        <div class="card-head"><h3>Customer activity - 14 days</h3></div>
+        <div class="chart-box short"><canvas id="activityChart"></canvas></div>
+    </div>
+    <div class="card reveal">
+        <div class="card-head"><h3>Orders by status</h3></div>
+        <div class="chart-box short"><canvas id="statusChart"></canvas></div>
+    </div>
+    <div class="card reveal">
+        <div class="card-head"><h3>Top products</h3></div>
+        {% for p in top_products %}
+        <div class="rank-row"><span class="rank">{{ loop.index }}</span><span class="grow"><b>{{ p.name }}</b><small>{{ p.units }} sold</small></span><strong>{{ p.revenue|money }}</strong></div>
+        {% else %}<p class="muted">No sales yet.</p>{% endfor %}
+    </div>
+</div>
+
+<div class="admin-grid g-2-1">
+    <div class="card reveal">
+        <div class="card-head"><h3>Recent orders</h3><a class="link-arrow" href="{{ url_for('admin.orders') }}">View all</a></div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th class="num">Total</th></tr></thead>
+                <tbody>
+                {% for o in recent_orders %}
+                <tr><td><a href="{{ url_for('admin.order_detail', oid=o.id) }}"><b>{{ o.number }}</b></a><small>{{ o.created_at|ago }}</small></td>
+                    <td>{{ o.user.name }}</td><td>{{ status_badge(o.status) }}</td><td class="num">{{ o.total|money }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="stack">
+        <div class="card reveal">
+            <div class="card-head"><h3><i class="fa-solid fa-triangle-exclamation warn"></i> Low stock</h3><span class="muted small">{{ k.low_stock }} items</span></div>
+            {% for p in low_stock %}
+            <a class="rank-row" href="{{ url_for('admin.product_edit', pid=p.id) }}"><span class="grow"><b>{{ p.name }}</b><small>{{ p.category.name }}</small></span><span class="stock-pill {{ 'zero' if p.stock == 0 else 'low' }}">{{ p.stock }} left</span></a>
+            {% else %}<p class="muted">Stock levels look healthy.</p>{% endfor %}
+        </div>
+        <div class="card reveal">
+            <div class="card-head"><h3>Top searches</h3></div>
+            <div class="tag-cloud">{% for s in searches %}<span class="tag">{{ s.query }} <em>{{ s.count }}</em></span>{% else %}<span class="muted">No searches yet.</span>{% endfor %}</div>
+        </div>
+        <div class="card reveal health">
+            <div class="card-head"><h3>Health</h3><a class="link-arrow" href="{{ url_for('admin.system') }}">Details</a></div>
+            <div class="health-grid">
+                <div><small>Uptime</small><b>{{ uptime(health.uptime_seconds) }}</b></div>
+                <div><small>Avg response</small><b>{{ health.avg_ms }} ms</b></div>
+                <div><small>Errors (5m)</small><b>{{ health.error_rate }}%</b></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block admin_scripts %}
+<script>
+var D = {{ charts|tojson }};
+NX.chart("salesChart", "bar", D.sales.labels, [
+    { type: "bar", label: "Revenue (Rs.)", data: D.sales.revenue, color: "#ff5a1f", yAxisID: "y", radius: 6 },
+    { type: "line", label: "Orders", data: D.sales.orders, color: "#3b82f6", yAxisID: "y1", tension: .35 }
+], { scales: { y1: { position: "right", grid: { drawOnChartArea: false }, beginAtZero: true, ticks: { precision: 0 } } } });
+NX.chart("catChart", "doughnut", D.category.labels, [{ data: D.category.values }]);
+NX.chart("statusChart", "doughnut", D.status.labels, [{ data: D.status.values }], { statusColors: true });
+NX.chart("activityChart", "line", D.activity.labels, [
+    { label: "Views", data: D.activity.series.view, color: "#ff5a1f", tension: .35 },
+    { label: "Clicks", data: D.activity.series.click, color: "#12b886", tension: .35 },
+    { label: "Searches", data: D.activity.series.search, color: "#3b82f6", tension: .35 }
+]);
+</script>
+{% endblock %}

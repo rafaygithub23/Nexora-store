@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Notifications | NEXORA{% endblock %}
+
+{% block content %}
+<section class="page-hero compact">
+    <div class="container">
+        <nav class="breadcrumb"><a href="{{ url_for('account.dashboard') }}">Account</a><i class="fa-solid fa-chevron-right"></i><span>Notifications</span></nav>
+        <h1>Notifications</h1>
+    </div>
+</section>
+
+<section class="section-padding tight">
+    <div class="container narrow-lg">
+        {% if unread_count %}
+        <form method="post" action="{{ url_for('account.mark_read') }}" class="right-actions">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-outline btn-sm"><i class="fa-solid fa-check-double"></i> Mark all as read</button>
+        </form>
+        {% endif %}
+
+        {% set icons = {'order': 'fa-box', 'offer': 'fa-tags', 'recommendation': 'fa-wand-magic-sparkles', 'alert': 'fa-triangle-exclamation', 'system': 'fa-circle-info'} %}
+        {% for n in items %}
+        <a class="notice card {{ 'unread' if not n.is_read }} kind-{{ n.kind }}" href="{{ n.link or '#' }}">
+            <span class="notice-icon"><i class="fa-solid {{ icons.get(n.kind, 'fa-bell') }}"></i></span>
+            <span class="notice-body"><b>{{ n.title }}</b><small>{{ n.message }}</small></span>
+            <time>{{ n.created_at|ago }}</time>
+        </a>
+        {% else %}
+        <div class="empty-state"><i class="fa-regular fa-bell"></i><h3>You're all caught up</h3><p>Order updates, offers and picks will land here.</p></div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

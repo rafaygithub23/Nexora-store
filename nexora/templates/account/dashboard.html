@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import product_card, status_badge with context %}
+{% block title %}My dashboard | NEXORA{% endblock %}
+
+{% block content %}
+<section class="page-hero compact">
+    <div class="container">
+        <nav class="breadcrumb"><a href="{{ url_for('main.home') }}">Home</a><i class="fa-solid fa-chevron-right"></i><span>My account</span></nav>
+        <h1>Hi {{ current_user.first_name }}, here's your space.</h1>
+        <p>Your taste profile, orders and picks - all in one place.</p>
+    </div>
+</section>
+
+<section class="section-padding tight">
+    <div class="container">
+
+        <div class="stat-cards">
+            <div class="stat-card reveal"><i class="fa-solid fa-box"></i><b data-count="{{ total_orders }}">{{ total_orders }}</b><span>Orders placed</span></div>
+            <div class="stat-card reveal"><i class="fa-solid fa-wallet"></i><b>{{ total_spent|money }}</b><span>Total spent</span></div>
+            <div class="stat-card reveal"><i class="fa-regular fa-heart"></i><b data-count="{{ wishlist_count }}">{{ wishlist_count }}</b><span>Wishlist items</span></div>
+            <div class="stat-card reveal"><i class="fa-regular fa-bell"></i><b data-count="{{ unread_count }}">{{ unread_count }}</b><span>Unread alerts</span></div>
+        </div>
+
+        <div class="dash-grid">
+            <div class="card reveal">
+                <div class="card-head"><h3><i class="fa-solid fa-dna"></i> Your taste profile</h3>
+                    <a class="link-arrow" href="{{ url_for('account.profile') }}">Edit</a></div>
+                {% if interests %}
+                <p class="muted small">Built from what you view, click, save, buy and review.</p>
+                {% for i in interests %}
+                <div class="bar-row"><span class="wide">{{ i.name }}</span><div class="bar"><i style="width: {{ i.pct }}%"></i></div><em>{{ i.pct }}%</em></div>
+                {% endfor %}
+                {% else %}
+                <p class="muted">Browse a few products and your interests will appear here.</p>
+                {% endif %}
+            </div>
+
+            <div class="card reveal">
+                <div class="card-head"><h3><i class="fa-solid fa-chart-pie"></i> Spending by category</h3></div>
+                {% if spend.labels %}
+                <div class="chart-box short"><canvas id="spendChart" data-chart='{{ spend|tojson }}'></canvas></div>
+                {% else %}<p class="muted">Your spending breakdown will show up after your first order.</p>{% endif %}
+            </div>
+        </div>
+
+        <div class="section-head-row mt-40 reveal">
+            <div><span class="eyebrow">RECOMMENDED FOR YOU</span><h2>Picked by our hybrid engine</h2>
+                <p class="muted">Collaborative + content-based + trending signals, tuned to you.</p></div>
+        </div>
+        <div class="product-grid">
+            {% for r in recs %}{{ product_card(r.product, reason=r.reason, match=r.match) }}{% endfor %}
+        </div>
+
+        <div class="dash-grid mt-40">
+            <div class="card reveal">
+                <div class="card-head"><h3><i class="fa-solid fa-receipt"></i> Recent orders</h3><a class="link-arrow" href="{{ url_for('cart.orders') }}">All orders</a></div>
+                {% for o in orders %}
+                <a class="order-row" href="{{ url_for('cart.order_detail', number=o.number) }}">
+                    <span><b>{{ o.number }}</b><small>{{ o.created_at|dt }}</small></span>{{ status_badge(o.status) }}<strong>{{ o.total|money }}</strong>
+                </a>
+                {% else %}<p class="muted">No orders yet.</p>{% endfor %}
+            </div>
+
+            <div class="card reveal">
+                <div class="card-head"><h3><i class="fa-solid fa-clock-rotate-left"></i> Browsing history</h3></div>
+                {% for p in recent %}
+                <a class="history-row" href="{{ url_for('shop.product', slug=p.slug) }}">
+                    <i class="fa-solid {{ p.category.icon }}"></i><span>{{ p.name }}</span><em>{{ p.price|money }}</em>
+                </a>
+                {% else %}<p class="muted">Products you view will appear here.</p>{% endfor %}
+            </div>
+        </div>
+
+        {% if purchased %}
+        <div class="section-head-row mt-40 reveal"><div><span class="eyebrow">YOUR PURCHASES</span><h2>Buy it again</h2></div></div>
+        <div class="product-grid">{% for p in purchased[:4] %}{{ product_card(p) }}{% endfor %}</div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    var el = document.getElementById("spendChart");
+    if (!el || !window.Chart) return;
+    var d = JSON.parse(el.dataset.chart);
+    new Chart(el, { type: "doughnut",
+        data: { labels: d.labels, datasets: [{ data: d.values, borderWidth: 0,
+            backgroundColor: ["#ff5a1f", "#12b886", "#3b82f6", "#f59e0b", "#a855f7", "#ec4899", "#14b8a6", "#64748b"] }] },
+        options: { maintainAspectRatio: false, cutout: "62%",
+            plugins: { legend: { position: "right", labels: { usePointStyle: true, color: getComputedStyle(document.body).color } } } } });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Sign in | NEXORA{% endblock %}
+
+{% block content %}
+<section class="auth-page">
+    <div class="auth-art" aria-hidden="true">
+        <span class="blob b1"></span><span class="blob b2"></span>
+        <div class="auth-art-inner">
+            <a class="logo light" href="{{ url_for('main.home') }}">NEX<span>ORA.</span></a>
+            <h2>Welcome back.</h2>
+            <p>Sign in to see your personalised picks, track orders and keep your wishlist.</p>
+            <ul>
+                <li><i class="fa-solid fa-wand-magic-sparkles"></i> Recommendations that learn from you</li>
+                <li><i class="fa-solid fa-box"></i> Live order tracking</li>
+                <li><i class="fa-solid fa-bell"></i> Deals on things you care about</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="auth-panel">
+        <form class="auth-form" method="post" novalidate>
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ next or '' }}">
+            <h1>Sign in</h1>
+            <p class="muted">New here? <a href="{{ url_for('account.register') }}">Create an account</a></p>
+
+            <div class="form-group">
+                <label for="email">Email address</label>
+                <input id="email" name="email" type="email" value="{{ email or '' }}" placeholder="you@example.com" autocomplete="email" required autofocus>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <div class="pw-wrap">
+                    <input id="password" name="password" type="password" placeholder="Your password" autocomplete="current-password" required>
+                    <button type="button" class="pw-toggle" data-toggle-pw aria-label="Show password"><i class="fa-regular fa-eye"></i></button>
+                </div>
+            </div>
+            <button class="btn btn-primary btn-lg btn-block" type="submit">Sign in <i class="fa-solid fa-arrow-right"></i></button>
+
+            <div class="demo-box">
+                <b>Demo accounts</b>
+                <button type="button" data-fill="admin@nexora.com|Admin@123"><i class="fa-solid fa-screwdriver-wrench"></i> Admin <small>admin@nexora.com</small></button>
+                <button type="button" data-fill="hamza@demo.com|Demo@123"><i class="fa-solid fa-gamepad"></i> Gamer customer <small>hamza@demo.com</small></button>
+                <button type="button" data-fill="ayesha@demo.com|Demo@123"><i class="fa-solid fa-house"></i> Home customer <small>ayesha@demo.com</small></button>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

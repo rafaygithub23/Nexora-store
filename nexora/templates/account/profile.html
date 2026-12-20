@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Profile & preferences | NEXORA{% endblock %}
+
+{% block content %}
+<section class="page-hero compact">
+    <div class="container">
+        <nav class="breadcrumb"><a href="{{ url_for('account.dashboard') }}">Account</a><i class="fa-solid fa-chevron-right"></i><span>Profile</span></nav>
+        <h1>Profile &amp; preferences</h1>
+    </div>
+</section>
+
+<section class="section-padding tight">
+    <div class="container narrow-lg">
+
+        <form class="card" method="post" action="{{ url_for('account.profile') }}">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <h3><i class="fa-solid fa-user"></i> Your details</h3>
+            <div class="form-row">
+                <div class="form-group"><label for="name">Full name</label><input id="name" name="name" value="{{ current_user.name }}" required></div>
+                <div class="form-group"><label>Email</label><input value="{{ current_user.email }}" disabled></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label for="phone">Phone</label><input id="phone" name="phone" value="{{ current_user.phone }}"></div>
+                <div class="form-group"><label for="city">City</label><input id="city" name="city" value="{{ current_user.city }}"></div>
+            </div>
+            <div class="form-group"><label for="address">Delivery address</label><input id="address" name="address" value="{{ current_user.address }}"></div>
+
+            <h3 class="mt-24"><i class="fa-solid fa-wand-magic-sparkles"></i> What do you love?</h3>
+            <p class="muted small">These favourites steer your recommendations - and get refined by what you actually browse and buy.</p>
+            <div class="pref-grid">
+                {% for c in categories %}
+                <label class="pref-chip"><input type="checkbox" name="preferences" value="{{ c.slug }}" {{ 'checked' if c.slug in current_user.pref_list }}>
+                    <span><i class="fa-solid {{ c.icon }}"></i> {{ c.name }}</span></label>
+                {% endfor %}
+            </div>
+            <button class="btn btn-primary mt-24" type="submit">Save changes</button>
+        </form>
+
+        <form class="card" method="post" action="{{ url_for('account.change_password') }}" id="security">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <h3><i class="fa-solid fa-lock"></i> Security</h3>
+            <div class="form-group"><label for="current">Current password</label><input id="current" name="current" type="password" autocomplete="current-password" required></div>
+            <div class="form-row">
+                <div class="form-group"><label for="new">New password</label><input id="new" name="new" type="password" autocomplete="new-password" required></div>
+                <div class="form-group"><label for="confirm">Confirm new password</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" required></div>
+            </div>
+            <button class="btn btn-dark" type="submit">Update password</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

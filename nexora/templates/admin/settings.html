@@ -1,0 +1,54 @@
+{% extends "admin/base.html" %}
+{% block page_title_tag %}Settings{% endblock %}
+{% block page_title %}Settings &amp; recommendation engine{% endblock %}
+{% block page_sub %}Tune how the store sells - changes apply immediately.{% endblock %}
+
+{% block admin_content %}
+<form method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+    <div class="admin-grid g-1-1">
+        <div class="card">
+            <h3><i class="fa-solid fa-wand-magic-sparkles"></i> Recommendation engine</h3>
+            <p class="muted small">The hybrid score blends three signals. Weights are normalised, so only the ratios matter.</p>
+
+            {% for key, label, hint in [
+                ('rec_w_collab', 'Collaborative filtering', 'Shoppers with similar behaviour liked these'),
+                ('rec_w_content', 'Content-based filtering', 'Products similar in category, brand and specs'),
+                ('rec_w_trending', 'Trending', 'Recent, time-decayed popularity')] %}
+            <div class="slider-row">
+                <label for="{{ key }}"><b>{{ label }}</b><small>{{ hint }}</small></label>
+                <input type="range" id="{{ key }}" name="{{ key }}" min="0" max="1" step="0.05" value="{{ s[key] }}" data-range-output>
+                <output>{{ s[key] }}</output>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="card">
+            <h3><i class="fa-solid fa-store"></i> Store offers &amp; shipping</h3>
+            <div class="form-group"><label for="announcement">Announcement bar</label><input id="announcement" name="announcement" value="{{ s.announcement }}"></div>
+            <div class="form-row">
+                <div class="form-group"><label for="coupon_code">Coupon code</label><input id="coupon_code" name="coupon_code" value="{{ s.coupon_code }}"></div>
+                <div class="form-group"><label for="coupon_percent">Discount %</label><input id="coupon_percent" name="coupon_percent" type="number" min="0" max="90" value="{{ s.coupon_percent }}"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label for="free_shipping_threshold">Free delivery over (Rs.)</label><input id="free_shipping_threshold" name="free_shipping_threshold" type="number" min="0" value="{{ s.free_shipping_threshold }}"></div>
+                <div class="form-group"><label for="shipping_fee">Delivery fee (Rs.)</label><input id="shipping_fee" name="shipping_fee" type="number" min="0" value="{{ s.shipping_fee }}"></div>
+            </div>
+        </div>
+    </div>
+    <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save settings</button>
+</form>
+
+<form class="card mt-24" id="broadcast" method="post" action="{{ url_for('admin.broadcast') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <h3><i class="fa-solid fa-bullhorn"></i> Send a notification to all customers</h3>
+    <p class="muted small">Delivered to {{ customers }} customers - appears in their notification bell.</p>
+    <div class="form-row">
+        <div class="form-group"><label for="title">Title</label><input id="title" name="title" maxlength="160" placeholder="Weekend flash sale: up to 30% off ACs" required></div>
+        <div class="form-group"><label for="link">Link</label><input id="link" name="link" value="/shop?deals=1"></div>
+    </div>
+    <div class="form-group"><label for="message">Message</label><input id="message" name="message" maxlength="400" placeholder="Short details (optional)"></div>
+    <button class="btn btn-dark" type="submit"><i class="fa-solid fa-paper-plane"></i> Send to customers</button>
+</form>
+{% endblock %}

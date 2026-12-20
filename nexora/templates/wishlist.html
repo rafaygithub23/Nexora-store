@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import product_card with context %}
+{% block title %}My wishlist | NEXORA{% endblock %}
+
+{% block content %}
+<section class="page-hero compact">
+    <div class="container">
+        <nav class="breadcrumb"><a href="{{ url_for('main.home') }}">Home</a><i class="fa-solid fa-chevron-right"></i><span>Wishlist</span></nav>
+        <h1>My wishlist</h1>
+        <p>Products you've saved for later.</p>
+    </div>
+</section>
+<section class="section-padding tight">
+    <div class="container">
+        {% if products %}
+        <div class="product-grid">{% for p in products %}{{ product_card(p) }}{% endfor %}</div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fa-regular fa-heart"></i>
+            <h3>Nothing saved yet</h3>
+            <p>Tap the heart on any product to keep it here.</p>
+            <a class="btn btn-primary" href="{{ url_for('shop.shop') }}">Find something you love</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

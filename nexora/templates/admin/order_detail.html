@@ -1,0 +1,35 @@
+{% extends "admin/base.html" %}
+{% from "partials/macros.html" import status_badge %}
+{% block page_title_tag %}{{ order.number }}{% endblock %}
+{% block page_title %}Order {{ order.number }} {{ status_badge(order.status) }}{% endblock %}
+{% block page_sub %}Placed {{ order.created_at|dt('%d %b %Y, %H:%M') }} by {{ order.user.name }}{% endblock %}
+{% block page_actions %}<a class="btn btn-outline btn-sm" href="{{ url_for('admin.orders') }}"><i class="fa-solid fa-arrow-left"></i> All orders</a>{% endblock %}
+
+{% block admin_content %}
+<div class="admin-grid g-2-1">
+    <div class="card">
+        <h3>Items</h3>
+        <table class="table plain">
+            <thead><tr><th>Product</th><th class="num">Price</th><th class="num">Qty</th><th class="num">Total</th></tr></thead>
+            <tbody>{% for i in order.items %}<tr><td>{{ i.name }}</td><td class="num">{{ i.price|money }}</td><td class="num">{{ i.quantity }}</td><td class="num">{{ i.line_total|money }}</td></tr>{% endfor %}</tbody>
+        </table>
+        <dl class="totals right">
+            <div><dt>Subtotal</dt><dd>{{ order.subtotal|money }}</dd></div>
+            {% if order.discount %}<div class="disc"><dt>Discount {{ order.coupon_code }}</dt><dd>− {{ order.discount|money }}</dd></div>{% endif %}
+            <div><dt>Delivery</dt><dd>{{ order.shipping|money }}</dd></div>
+            <div class="grand"><dt>Total</dt><dd>{{ order.total|money }}</dd></div>
+        </dl>
+    </div>
+
+    <div class="stack">
+        <form class="card" method="post">
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <h3>Update status</h3>
+            <div class="form-group"><select name="status">{% for s in statuses %}<option {{ 'selected' if s == order.status }}>{{ s }}</option>{% endfor %}</select></div>
+            <button class="btn btn-primary btn-block" type="submit">Save &amp; notify customer</button>
+        </form>
+        <div class="card"><h3>Customer</h3><p>{{ order.ship_name }}<br>{{ order.user.email }}<br>{{ order.ship_phone }}</p></div>
+        <div class="card"><h3>Ship to</h3><p>{{ order.ship_address }}<br>{{ order.ship_city }}</p><p class="muted small">Payment: {{ order.payment_method }}</p></div>
+    </div>
+</div>
+{% endblock %}
